@@ -175,4 +175,35 @@ export function setBusy(btn, busy, label) {
   else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
 }
 
-export async function confirmAction(message) { return window.confirm(message); }
+export function confirmAction(message, { title = "Please confirm", confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false } = {}) {
+  return new Promise((resolve) => {
+    let d = document.getElementById("confirm-dlg");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "confirm-dlg";
+      d.className = "confirm-dialog";
+      d.setAttribute("aria-labelledby", "confirm-title");
+      document.body.appendChild(d);
+    }
+    d.innerHTML = `<div class="dialog-body">
+      <h2 id="confirm-title">${esc(title)}</h2>
+      <p class="muted" style="margin:.5rem 0 0">${esc(message)}</p>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" type="button" data-confirm="no">${esc(cancelLabel)}</button>
+        <button class="btn ${danger ? "btn-danger" : "btn-primary"}" type="button" data-confirm="yes">${esc(confirmLabel)}</button>
+      </div>
+    </div>`;
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      if (d.open) d.close();
+      resolve(ok);
+    };
+    $("[data-confirm='no']", d).addEventListener("click", () => finish(false));
+    $("[data-confirm='yes']", d).addEventListener("click", () => finish(true));
+    d.oncancel = (e) => { e.preventDefault(); finish(false); };
+    d.onclick = (e) => { if (e.target === d) finish(false); };
+    d.showModal();
+  });
+}

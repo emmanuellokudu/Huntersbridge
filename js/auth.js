@@ -34,7 +34,12 @@ export async function signIn(email, password) {
 }
 
 export async function signOut() {
-  if (!(await confirmAction("Are you sure you want to log out?"))) return;
+  const ok = await confirmAction("You will need to log in again to manage your account.", {
+    title: "Log out of TalentBridge?",
+    confirmLabel: "Log out",
+    cancelLabel: "Stay logged in",
+  });
+  if (!ok) return;
   if (supabase) await supabase.auth.signOut();
   location.href = "index.html";
 }

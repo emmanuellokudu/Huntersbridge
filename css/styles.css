@@ -156,6 +156,8 @@ legend { font-weight: 600; padding: 0 .4rem; font-size: .9rem; }
 dialog { border: 0; border-radius: var(--radius); padding: 0; width: min(560px, 94vw); max-height: 92vh; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 dialog::backdrop { background: rgba(28, 27, 34, .5); }
 dialog .dialog-body { padding: 1.25rem; overflow-y: auto; max-height: 88vh; }
+dialog.confirm-dialog { width: min(420px, 92vw); }
+dialog.confirm-dialog .confirm-actions { display: flex; gap: .75rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.25rem; }
 
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); padding: 1.5rem 0; font-size: .85rem; color: var(--ink-500); }
