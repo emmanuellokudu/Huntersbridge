@@ -90,6 +90,16 @@ const srv = http.createServer((q, r) => {
   await pg.waitForURL(/login\.html/); check(true, "guest is redirected from protected page to login");
   ({ pg } = await open(ctx, "register.html", { guest: true }));
   check(await pg.locator("input[name=role][value=reviewer]").count() === 0, "registration offers no reviewer role");
+  ({ pg } = await open(ctx, "dashboard.html"));
+  let confirmMsg = "";
+  pg.once("dialog", async (d) => { confirmMsg = d.message(); await d.dismiss(); });
+  await pg.click("#logout-btn");
+  await pg.waitForTimeout(200);
+  check(/log out/i.test(confirmMsg) && /dashboard\.html/.test(pg.url()), "logout shows confirmation and stays on page when dismissed");
+  pg.once("dialog", (d) => d.accept());
+  await pg.click("#logout-btn");
+  await pg.waitForURL(/index\.html/);
+  check(/index\.html/.test(pg.url()), "logout redirects to index.html when confirmed");
   ({ pg } = await open(ctx, "dashboard.html", { configured: false, guest: true }));
   check(/Backend not connected/.test(await pg.locator("main").innerText()), "unconfigured app says so honestly");
   const rateLimitMsg = await pg.evaluate(async () => {

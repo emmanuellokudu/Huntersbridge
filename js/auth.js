@@ -1,7 +1,7 @@
 // Authentication and session helpers.
 // Role comes from public.profiles (set server-side); the frontend only reads it.
 import { supabase, isConfigured } from "./supabase.js";
-import { renderChrome, homeFor, backendNotice } from "./ui.js";
+import { renderChrome, homeFor, backendNotice, confirmAction } from "./ui.js";
 
 export async function getSession() {
   if (!isConfigured) return null;
@@ -34,6 +34,7 @@ export async function signIn(email, password) {
 }
 
 export async function signOut() {
+  if (!(await confirmAction("Are you sure you want to log out?"))) return;
   if (supabase) await supabase.auth.signOut();
   location.href = "index.html";
 }

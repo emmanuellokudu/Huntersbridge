@@ -78,7 +78,7 @@ Row Level Security is enabled on all 8 tables and on the storage bucket. Highlig
 
 ## Testing
 Run what was actually run:
-- **UI smoke — 41 / 41 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, dialog reload/close flow, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
+- **UI smoke — 43 / 43 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, dialog reload/close flow, logout confirmation, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
 - **Real Supabase E2E & security verification — passed** against the connected Supabase project (`http://localhost:3000` with generated `js/config.js`):
   - Full acceptance checklist in `docs/planning/09-TESTING-AND-DEMO.md` verified end-to-end across professional (`emmanuel@gmail.com`, `daniel@gmail.com`), reviewer (`james@gmail.com`), employer (`salah@gmail.com`), and anonymous visitor flows on desktop (1280px) and mobile (375px), including real PNG/PDF uploads, signed URLs, 6 MB / `.exe` rejections, and 0 console/page errors.
   - 28 / 28 live RLS and Storage security checks passed using real account JWTs and anonymous requests (no `service_role` key anywhere in repo or `dist/`).
