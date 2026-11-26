@@ -1,7 +1,7 @@
 // Professional: create/update public profile + private details.
 import { requireAuth } from "../auth.js";
 import { getProfessionalProfile, saveProfessionalProfile, getPrivateDetails, savePrivateDetails, updateAccountName } from "../api.js";
-import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge } from "../ui.js";
+import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -17,7 +17,7 @@ async function init() {
 }
 
 function publicUrl(slug) {
-  return new URL(`profile.html?u=${encodeURIComponent(slug)}`, location.href).href;
+  return new URL(pageHref(`profile.html?u=${encodeURIComponent(slug)}`), location.href).href;
 }
 
 function render(pp, priv) {

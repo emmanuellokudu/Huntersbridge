@@ -1,7 +1,7 @@
 // Authentication and session helpers.
 // Role comes from public.profiles (set server-side); the frontend only reads it.
 import { supabase, isConfigured } from "./supabase.js";
-import { renderChrome, homeFor, backendNotice, confirmAction } from "./ui.js";
+import { renderChrome, homeFor, backendNotice, confirmAction, pageHref } from "./ui.js";
 
 export async function getSession() {
   if (!isConfigured) return null;
@@ -54,7 +54,7 @@ export async function requireAuth(allowedRoles, mainEl) {
   let profile;
   try { profile = await getMyProfile(); }
   catch (e) { renderChrome(null); mainEl.innerHTML = `<div class="alert alert-error">Could not load your account. ${e.message}</div>`; return null; }
-  if (!profile) { location.replace(`login.html?next=${encodeURIComponent(location.pathname.split("/").pop() + location.search)}`); return null; }
+  if (!profile) { location.replace(pageHref(`login.html?next=${encodeURIComponent(location.pathname.split("/").pop() + location.search)}`)); return null; }
   if (allowedRoles && !allowedRoles.includes(profile.role)) { location.replace(homeFor(profile.role)); return null; }
   renderChrome(profile);
   document.getElementById("logout-btn")?.addEventListener("click", signOut);

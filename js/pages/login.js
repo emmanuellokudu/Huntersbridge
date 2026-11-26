@@ -29,7 +29,7 @@ async function onSubmit(e) {
     await signIn(email, password);
     const profile = await getMyProfile();
     const next = new URLSearchParams(location.search).get("next");
-    const safeNext = next && /^[a-z-]+\.html(\?[\w=&%.-]*)?$/i.test(next) ? next : homeFor(profile?.role);
+    const safeNext = next && /^[a-z-]+(\.html)?(\?[\w=&%.-]*)?$/i.test(next) ? next : homeFor(profile?.role);
     location.href = safeNext;
   } catch (err) {
     msg.innerHTML = `<div class="alert alert-error" role="alert">${esc(friendlyError(err))}</div>`;

@@ -64,6 +64,9 @@ const srv = http.createServer((q, r) => {
   check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
+  await pg.click('a:has-text("View profile")');
+  await pg.waitForURL(/profile\.html\?u=test-user/);
+  check(/Test User/.test(await pg.locator("main").innerText()), "View profile link from browse opens profile detail");
   ({ pg } = await open(ctx, "projects.html"));
   await pg.click("#new"); check(await pg.locator("dialog[open] #p-title").isVisible(), "Add project opens form dialog");
   await pg.fill("#p-title", "ab"); await pg.click("dialog button[type=submit]");

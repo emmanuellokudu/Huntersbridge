@@ -123,11 +123,18 @@ const NAV = {
   guest: [["browse.html", "Browse talent"], ["login.html", "Log in"], ["register.html", "Register"]],
 };
 
+export function pageHref(target) {
+  const clean = location.pathname !== "/" && !location.pathname.endsWith(".html");
+  return clean ? target.replace(/\.html(?=\?|$)/, "") : target;
+}
+
 export function renderChrome(profile) {
   const role = profile ? profile.role : "guest";
   const here = location.pathname.split("/").pop() || "index.html";
-  const links = (NAV[role] || NAV.guest).map(([href, label]) =>
-    `<a href="${href}" ${href === here ? 'aria-current="page"' : ""}>${label}</a>`).join("");
+  const links = (NAV[role] || NAV.guest).map(([href, label]) => {
+    const active = href === here || href === `${here}.html`;
+    return `<a href="${pageHref(href)}" ${active ? 'aria-current="page"' : ""}>${label}</a>`;
+  }).join("");
   const out = profile ? `<button class="linklike" id="logout-btn" type="button">Log out (${esc(profile.full_name.split(" ")[0])})</button>` : "";
   const header = document.getElementById("site-header");
   if (header) {

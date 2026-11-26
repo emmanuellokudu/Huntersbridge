@@ -1,7 +1,7 @@
 // Reviewer dashboard: queue, evidence inspection, rubric form. Authorisation is enforced by RLS.
 import { requireAuth } from "../auth.js";
 import { listQueue, getSubmissionForReview, submitReview, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, setBusy, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, RUBRIC, SCORE_LABELS } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, setBusy, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, RUBRIC, SCORE_LABELS } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -20,13 +20,13 @@ async function queue(tab) {
   app.innerHTML = `<div class="stack">
     <div><h1>Review queue</h1><p class="muted">Evaluate submitted work against the rubric. Reviews cannot be edited once saved.</p></div>
     <div class="row" role="tablist">
-      <a class="btn ${tab === "pending" ? "btn-primary" : "btn-secondary"} btn-sm" href="review.html">Pending</a>
-      <a class="btn ${tab === "reviewed" ? "btn-primary" : "btn-secondary"} btn-sm" href="review.html?tab=reviewed">Reviewed</a>
+      <a class="btn ${tab === "pending" ? "btn-primary" : "btn-secondary"} btn-sm" href="${pageHref("review.html")}">Pending</a>
+      <a class="btn ${tab === "reviewed" ? "btn-primary" : "btn-secondary"} btn-sm" href="${pageHref("review.html?tab=reviewed")}">Reviewed</a>
     </div>
     ${rows.length ? rows.map((r) => `<article class="card"><div class="row between">
         <div><h3 style="margin:0">${esc(r.kind === "project" ? r.projects?.title : r.assessments?.title) || "Submission"}</h3>
           <p class="small muted" style="margin:0">${esc(r.profiles?.full_name || "Professional")} · ${r.kind === "project" ? "Project" : esc(r.assessments?.skill_area || "Assessment")} · submitted ${fmtDate(r.submitted_at)}</p></div>
-        <span class="row">${badge(r.status)}${r.review ? badge(r.review.overall) : ""}<a class="btn btn-primary btn-sm" href="review.html?id=${r.id}">${tab === "pending" ? "Review" : "View"}</a></span></div></article>`).join("")
+        <span class="row">${badge(r.status)}${r.review ? badge(r.review.overall) : ""}<a class="btn btn-primary btn-sm" href="${pageHref(`review.html?id=${r.id}`)}">${tab === "pending" ? "Review" : "View"}</a></span></div></article>`).join("")
       : emptyHtml(tab === "pending" ? "Nothing waiting" : "No reviews yet", tab === "pending" ? "New submissions will appear here." : "Completed reviews will appear here.")}
   </div>`;
 }

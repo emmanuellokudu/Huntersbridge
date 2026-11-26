@@ -1,7 +1,7 @@
 // Professional dashboard: real counts from the database, next steps.
 import { requireAuth } from "../auth.js";
 import { getProfessionalProfile, listMyProjects, listMySubmissions } from "../api.js";
-import { $, esc, friendlyError, loadingHtml, badge, fmtDate } from "../ui.js";
+import { $, esc, friendlyError, loadingHtml, badge, fmtDate, pageHref } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -28,7 +28,7 @@ if (me) {
       <section class="card"><h2>Getting started</h2>
         <ul style="list-style:none;padding:0;margin:0">${steps.map(([done, label, href]) =>
           `<li style="padding:.4rem 0;border-top:1px solid var(--line)">${done ? "✅" : "⬜"} <a href="${href}">${label}</a></li>`).join("")}</ul>
-        ${pp?.is_public ? `<p class="small" style="margin-top:.75rem">Your public page: <a href="profile.html?u=${encodeURIComponent(pp.slug)}">profile.html?u=${esc(pp.slug)}</a></p>` : ""}
+        ${pp?.is_public ? `<p class="small" style="margin-top:.75rem">Your public page: <a href="${pageHref(`profile.html?u=${encodeURIComponent(pp.slug)}`)}">profile.html?u=${esc(pp.slug)}</a></p>` : ""}
       </section>
       <section><h2>Recent feedback</h2>
         ${recent.length ? recent.map((s) => `<div class="card" style="margin-bottom:.75rem"><div class="row between"><strong>${esc(s.assessments?.title || s.projects?.title || "Submission")}</strong>${badge(s.review?.overall)}</div>
