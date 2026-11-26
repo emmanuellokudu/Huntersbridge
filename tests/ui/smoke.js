@@ -57,6 +57,7 @@ const srv = http.createServer((q, r) => {
   let { pg } = await open(ctx, "profile.html?u=test-user", { role: "employer" });
   let t = await pg.locator("main").innerText();
   check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
+  check(await pg.locator(".btn-linkedin").isVisible() && /Verified/.test(await pg.locator(".btn-linkedin").innerText()), "public profile renders verified accessible LinkedIn link");
   check(!(await pg.locator("text=Private notes").count()), "public profile contains no private-details section");
   ({ pg } = await open(ctx, "profile.html?u=nobody", { role: "employer" }));
   check(/not found|not public/i.test(await pg.locator("main").innerText()), "unknown/private slug shows 'Profile not found'");

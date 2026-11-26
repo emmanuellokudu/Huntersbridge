@@ -36,8 +36,19 @@ export async function getProfessionalProfile(uid) {
 }
 
 export async function saveProfessionalProfile(uid, fields) {
-  return unwrap(await supabase.from("professional_profiles")
-    .upsert({ user_id: uid, ...fields }, { onConflict: "user_id" }).select().single());
+  try {
+    return unwrap(await supabase.from("professional_profiles")
+      .upsert({ user_id: uid, ...fields }, { onConflict: "user_id" }).select().single());
+  } catch (err) {
+    if (err && err.message && err.message.includes("linkedin_url")) {
+      const fallback = { ...fields };
+      if (!fallback.contact_link && fallback.linkedin_url) fallback.contact_link = fallback.linkedin_url;
+      delete fallback.linkedin_url;
+      return unwrap(await supabase.from("professional_profiles")
+        .upsert({ user_id: uid, ...fallback }, { onConflict: "user_id" }).select().single());
+    }
+    throw err;
+  }
 }
 
 export async function getPrivateDetails(uid) {

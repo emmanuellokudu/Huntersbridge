@@ -227,6 +227,60 @@ export function isImageUrl(url) {
   return /^https?:\/\/.*\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(url.trim());
 }
 
+export function isLinkedInUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  return /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/(in|company|pub|profile)\/[a-zA-Z0-9_\-À-ÿ%]+/i.test(url.trim());
+}
+
+export function normalizeLinkedInUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  let clean = url.trim();
+  if (!clean) return "";
+  if (!/^https?:\/\//i.test(clean)) {
+    clean = "https://" + clean;
+  }
+  try {
+    const u = new URL(clean);
+    if (!u.hostname.toLowerCase().includes("linkedin.com")) return "";
+    return u.href;
+  } catch {
+    return "";
+  }
+}
+
+export function verifyLinkedInUrl(url) {
+  if (!url || typeof url !== "string") return { valid: false, reason: "LinkedIn link is empty." };
+  const normalized = normalizeLinkedInUrl(url);
+  if (!normalized) return { valid: false, reason: "Please enter a valid LinkedIn URL (e.g. https://linkedin.com/in/your-name)." };
+  try {
+    const u = new URL(normalized);
+    const host = u.hostname.toLowerCase();
+    if (!host.endsWith("linkedin.com")) {
+      return { valid: false, reason: "LinkedIn link must be on linkedin.com." };
+    }
+    const path = u.pathname;
+    if (!/^\/(in|pub|company|profile)\/[a-zA-Z0-9_\-À-ÿ%]+/i.test(path)) {
+      return { valid: false, reason: "LinkedIn link must be a profile address (e.g. https://linkedin.com/in/your-name)." };
+    }
+    const handle = path.replace(/^\/(in|pub|company|profile)\/?/i, "").replace(/\/$/, "");
+    return { valid: true, url: normalized, handle };
+  } catch {
+    return { valid: false, reason: "Invalid LinkedIn URL structure." };
+  }
+}
+
+export function getLinkedInInfo(p) {
+  if (!p) return null;
+  const candidates = [p.linkedin_url, p.contact_link, p.portfolio_url];
+  for (const c of candidates) {
+    if (c && isLinkedInUrl(c)) {
+      const res = verifyLinkedInUrl(c);
+      if (res.valid) return res;
+    }
+  }
+  return null;
+}
+
 export function getProjectImage(proj, files = []) {
   const imgFile = (files || []).find(isImageFile);
   if (imgFile?.signedUrl) return { url: imgFile.signedUrl, alt: proj?.title || imgFile.file_name, file: imgFile };

@@ -1,7 +1,7 @@
 // Professional profile details (profile.html?u=<slug>). Requires login; shows public content when is_public.
 import { requireAuth } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
@@ -27,6 +27,9 @@ async function load() {
   const unreviewedProjects = projects.filter((x) => !reviewedByProject.has(x.id));
   const assessments = submissions.filter((s) => s.kind === "assessment");
   const portfolio = safeUrl(p.portfolio_url), contact = safeUrl(p.contact_link);
+  const linkedin = getLinkedInInfo(p);
+  const otherContact = linkedin && contact === linkedin.url ? null : contact;
+  const otherPortfolio = linkedin && portfolio === linkedin.url ? null : portfolio;
 
   const fileList = (list) => list.length ? `<ul class="file-list">${list.map((f) => `<li><span>${esc(f.file_name)}</span><button class="btn btn-secondary btn-sm" data-file="${f.id}" type="button">View evidence</button></li>`).join("")}</ul>` : "";
   const projectCard = (proj, sub) => {
@@ -53,10 +56,22 @@ async function load() {
       <div class="section-label" style="margin-top:1rem"><strong>About & skills</strong> ${badge("self")}</div>
       ${p.bio ? `<p style="white-space:pre-wrap">${esc(p.bio)}</p>` : ""}
       <div>${p.skills.map((s) => `<span class="chip">${esc(s)}</span>`).join("") || `<span class="muted small">No skills listed.</span>`}</div>
-      <div class="row" style="margin-top:.75rem">
-        ${contact ? `<a class="btn btn-primary btn-sm" href="${esc(contact)}" ${contact.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""}>Contact</a>` : ""}
-        ${portfolio ? `<a class="btn btn-secondary btn-sm" href="${esc(portfolio)}" target="_blank" rel="noopener noreferrer">External portfolio</a>` : ""}
-        <button class="btn btn-secondary btn-sm" id="copy" type="button">Copy profile link</button></div>
+      <div class="row" style="margin-top:.75rem;flex-wrap:wrap;gap:.5rem">
+        ${linkedin ? `
+          <a class="btn btn-linkedin btn-sm" href="${esc(linkedin.url)}" target="_blank" rel="noopener noreferrer"
+             aria-label="Verified LinkedIn profile of ${esc(p.display_name)} (opens in a new tab)"
+             title="Open ${esc(p.display_name)}'s verified LinkedIn profile">
+            <svg class="icon-linkedin" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle;margin-right:.25rem">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+            <span>LinkedIn</span>
+            <span class="badge badge-verified" aria-hidden="true">✓ Verified</span>
+            <span class="sr-only">(opens in new tab)</span>
+          </a>
+        ` : ""}
+        ${otherContact ? `<a class="btn btn-primary btn-sm" href="${esc(otherContact)}" ${otherContact.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""}>${otherContact.startsWith("mailto:") ? "Email" : "Contact"}</a>` : ""}
+        ${otherPortfolio ? `<a class="btn btn-secondary btn-sm" href="${esc(otherPortfolio)}" target="_blank" rel="noopener noreferrer" aria-label="External portfolio of ${esc(p.display_name)} (opens in a new tab)">External portfolio <span class="sr-only">(opens in new tab)</span></a>` : ""}
+        <button class="btn btn-secondary btn-sm" id="copy" type="button" aria-label="Copy profile link to clipboard">Copy profile link</button></div>
     </section>
     <div class="alert alert-info"><strong>How to read this page:</strong> ${badge("self")} items are written by the professional. ${badge("reviewed")} items have been scored by a TalentBridge reviewer against a rubric. Reviews are not official certifications.</div>
     <h2>Reviewed evidence</h2>
