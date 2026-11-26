@@ -1,0 +1,65 @@
+// Authentication and session helpers.
+// Role comes from public.profiles (set server-side); the frontend only reads it.
+import { supabase, isConfigured } from "./supabase.js";
+import { renderChrome, homeFor, backendNotice } from "./ui.js";
+
+export async function getSession() {
+  if (!isConfigured) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session || null;
+}
+
+export async function getMyProfile() {
+  const session = await getSession();
+  if (!session) return null;
+  const { data, error } = await supabase
+    .from("profiles").select("id, role, full_name, organisation").eq("id", session.user.id).maybeSingle();
+  if (error) throw error;
+  return data ? { ...data, email: session.user.email } : null;
+}
+
+export async function signUp({ email, password, fullName, role, organisation }) {
+  const { data, error } = await supabase.auth.signUp({
+    email, password,
+    options: { data: { full_name: fullName, role, organisation: organisation || null } },
+  });
+  if (error) throw error;
+  return data; // data.session is null when email confirmation is required
+}
+
+export async function signIn(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function signOut() {
+  if (supabase) await supabase.auth.signOut();
+  location.href = "index.html";
+}
+
+/**
+ * Guard for protected pages. Redirects guests to login and wrong-role users to their home.
+ * This is UX only — real enforcement is Row Level Security in the database.
+ * Returns the profile, or null if the page should stop rendering.
+ */
+export async function requireAuth(allowedRoles, mainEl) {
+  if (backendNotice(mainEl)) { renderChrome(null); return null; }
+  let profile;
+  try { profile = await getMyProfile(); }
+  catch (e) { renderChrome(null); mainEl.innerHTML = `<div class="alert alert-error">Could not load your account. ${e.message}</div>`; return null; }
+  if (!profile) { location.replace(`login.html?next=${encodeURIComponent(location.pathname.split("/").pop() + location.search)}`); return null; }
+  if (allowedRoles && !allowedRoles.includes(profile.role)) { location.replace(homeFor(profile.role)); return null; }
+  renderChrome(profile);
+  document.getElementById("logout-btn")?.addEventListener("click", signOut);
+  return profile;
+}
+
+// For public pages: show the right nav whether or not someone is logged in.
+export async function initPublicChrome() {
+  let profile = null;
+  try { profile = await getMyProfile(); } catch { /* guest */ }
+  renderChrome(profile);
+  document.getElementById("logout-btn")?.addEventListener("click", signOut);
+  return profile;
+}

@@ -1,0 +1,103 @@
+// Headless smoke test: renders every page (desktop + 375px mobile) with a fake backend and checks
+// for JS errors, horizontal overflow and a few key interactions. Run: node tests/ui/smoke.js
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..", "..");
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
+const stub = fs.readFileSync(path.join(__dirname, "fake-supabase.js"), "utf8");
+let failures = 0;
+const check = (ok, label) => { console.log(`${ok ? "PASS" : "FAIL"}  ${label}`); if (!ok) failures++; };
+
+const srv = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split("?")[0]);
+  const f = path.join(root, u === "/" ? "index.html" : u);
+  fs.readFile(f, (e, d) => e ? (r.writeHead(404), r.end()) : (r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }), r.end(d)));
+}).listen(8099, async () => {
+  const b = await chromium.launch();
+  async function open(ctx, url, { role = "professional", guest = false, configured = true } = {}) {
+    const pg = await ctx.newPage(); const errs = [];
+    pg.on("pageerror", (e) => errs.push(e.message));
+    pg.on("console", (m) => m.type() === "error" && !/ERR_TUNNEL|fonts\.g|net::ERR/.test(m.text()) && errs.push(m.text()));
+    await pg.route(/cdn\.jsdelivr\.net.*supabase/, (route) => route.fulfill({ contentType: "text/javascript", body: stub }));
+    await pg.route(/fonts\.(googleapis|gstatic)/, (route) => route.abort());
+    await pg.addInitScript(([c, role, guest]) => {
+      window.__TB_ROLE = role; window.__TB_GUEST = guest;
+      if (c) window.TALENTBRIDGE_CONFIG = { SUPABASE_URL: "https://fake.supabase.co", SUPABASE_ANON_KEY: "anon" };
+    }, [configured, role, guest]);
+    // config.js may contain real values locally; always intercept it so configured/unconfigured states are isolated
+    await pg.route("**/js/config.js", (route) => route.fulfill({
+      contentType: "text/javascript",
+      body: configured ? "" : "window.TALENTBRIDGE_CONFIG = {};",
+    }));
+    await pg.goto(`http://localhost:8099/${url}`, { waitUntil: "networkidle" });
+    return { pg, errs };
+  }
+  const shots = process.env.SHOTS;
+  for (const mobile of [false, true]) {
+    const ctx = await b.newContext({ viewport: mobile ? { width: 375, height: 800 } : { width: 1280, height: 800 } });
+    const tag = mobile ? "mobile" : "desktop";
+    const cases = [
+      ["index.html", { guest: true }], ["login.html", { guest: true }], ["register.html", { guest: true }],
+      ["dashboard.html", {}], ["profile-edit.html", {}], ["projects.html", {}], ["assessments.html", {}],
+      ["review.html", { role: "reviewer" }], ["review.html?id=s2", { role: "reviewer" }], ["browse.html", { guest: true }],
+      ["profile.html?u=test-user", { guest: true }], ["profile.html?u=nobody", { guest: true }],
+    ];
+    for (const [url, opts] of cases) {
+      const { pg, errs } = await open(ctx, url, opts);
+      const overflow = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const text = await pg.locator("main").innerText();
+      check(!errs.length && !overflow && !/^\s*Loading…\s*$/.test(text), `${tag} ${url}${errs.length ? " errors: " + errs[0] : ""}${overflow ? " (horizontal overflow)" : ""}`);
+      if (shots && !url.includes("nobody")) await pg.screenshot({ path: path.join(shots, `${tag}-${url.replace(/[^a-z0-9]+/gi, "_")}.png`), fullPage: true });
+      await pg.close();
+    }
+    await ctx.close();
+  }
+  // ---- content / interaction checks (desktop) ----
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+  let { pg } = await open(ctx, "profile.html?u=test-user", { guest: true });
+  let t = await pg.locator("main").innerText();
+  check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
+  check(!(await pg.locator("text=Private notes").count()), "public profile contains no private-details section");
+  ({ pg } = await open(ctx, "profile.html?u=nobody", { guest: true }));
+  check(/not found|not public/i.test(await pg.locator("main").innerText()), "unknown/private slug shows 'Profile not found'");
+  ({ pg } = await open(ctx, "browse.html", { guest: true }));
+  check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
+  check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
+  ({ pg } = await open(ctx, "projects.html"));
+  await pg.click("#new"); check(await pg.locator("dialog[open] #p-title").isVisible(), "Add project opens form dialog");
+  await pg.fill("#p-title", "ab"); await pg.click("dialog button[type=submit]");
+  check(/at least 3 characters/.test(await pg.locator("#fmsg").innerText()), "project form validates input before saving");
+  await pg.fill("#p-title", "Valid project"); await pg.fill("#p-desc", "A valid project description with enough characters.");
+  await pg.click("dialog button[type=submit]");
+  await pg.waitForSelector("dialog[open]", { state: "detached" });
+  check(true, "project form reloads and closes dialog cleanly on valid save");
+  ({ pg } = await open(ctx, "assessments.html"));
+  await pg.click("[data-start]"); await pg.click("dialog button[type=submit]");
+  check(/Add a written response/.test(await pg.locator("#fmsg").innerText()), "assessment submit requires a response, link or file");
+  await pg.fill("#s-text", "My valid assessment response text.");
+  await pg.click("dialog button[type=submit]");
+  await pg.waitForSelector("dialog[open]", { state: "detached" });
+  check(true, "assessment form reloads and closes dialog cleanly on valid submit");
+  ({ pg } = await open(ctx, "profile-edit.html"));
+  await pg.fill("#headline", ""); await pg.fill("#portfolio_url", "notaurl"); await pg.click("#form button[type=submit]");
+  check(/Portfolio link must start with http/.test(await pg.locator("#msg").innerText()), "profile form validates links");
+  ({ pg } = await open(ctx, "review.html?id=s2", { role: "reviewer" }));
+  await pg.click("#rform button[type=submit]");
+  check(/Score every rubric criterion/.test(await pg.locator("#rmsg").innerText()), "review form requires all rubric scores");
+  ({ pg } = await open(ctx, "review.html", { role: "professional" }));
+  await pg.waitForURL(/dashboard\.html/); check(true, "professional is redirected away from reviewer page");
+  ({ pg } = await open(ctx, "dashboard.html", { guest: true }));
+  await pg.waitForURL(/login\.html/); check(true, "guest is redirected from protected page to login");
+  ({ pg } = await open(ctx, "register.html", { guest: true }));
+  check(await pg.locator("input[name=role][value=reviewer]").count() === 0, "registration offers no reviewer role");
+  ({ pg } = await open(ctx, "dashboard.html", { configured: false, guest: true }));
+  check(/Backend not connected/.test(await pg.locator("main").innerText()), "unconfigured app says so honestly");
+  const rateLimitMsg = await pg.evaluate(async () => {
+    const { friendlyError } = await import("./js/ui.js");
+    return friendlyError({ message: "email rate limit exceeded" });
+  });
+  check(/Too many attempts/.test(rateLimitMsg), "friendlyError maps rate limit errors cleanly");
+  await b.close(); srv.close();
+  console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll UI smoke checks passed");
+  process.exit(failures ? 1 : 0);
+});

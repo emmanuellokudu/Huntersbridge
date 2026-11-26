@@ -1,0 +1,178 @@
+// Shared UI helpers: escaping, toasts, nav, badges, validation, formatting.
+import { isConfigured, loadFailed } from "./supabase.js";
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+export function fmtDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+export function safeUrl(url) {
+  try {
+    const u = new URL(url);
+    return ["http:", "https:", "mailto:"].includes(u.protocol) ? u.href : "";
+  } catch { return ""; }
+}
+
+export function slugify(text) {
+  return String(text).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+}
+
+export function parseSkills(text) {
+  const seen = new Set();
+  return String(text || "").split(",").map((s) => s.trim()).filter((s) => {
+    const k = s.toLowerCase();
+    if (!s || s.length > 40 || seen.has(k)) return false;
+    seen.add(k); return true;
+  }).slice(0, 20);
+}
+
+export function isHttpUrl(v) { return /^https?:\/\/\S+\.\S+/i.test(v); }
+
+// ---- Toasts ----
+export function toast(message, type = "ok") {
+  let wrap = $(".toast-wrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.className = "toast-wrap";
+    wrap.setAttribute("role", "status");
+    wrap.setAttribute("aria-live", "polite");
+    document.body.appendChild(wrap);
+  }
+  const t = document.createElement("div");
+  t.className = `toast ${type}`;
+  t.textContent = message;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 4500);
+}
+
+export function showError(container, message) {
+  container.innerHTML = `<div class="alert alert-error" role="alert">${esc(message)}</div>`;
+}
+
+export const loadingHtml = (label = "Loading…") => `<div class="loading" role="status"><span class="spinner"></span>${esc(label)}</div>`;
+export const emptyHtml = (title, text = "", actionHtml = "") =>
+  `<div class="empty"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}${actionHtml}</div>`;
+
+export function friendlyError(err) {
+  const m = (err && err.message) || String(err || "");
+  if (/duplicate key|already exists|unique/i.test(m)) return "That value is already taken. Please choose another.";
+  if (/row-level security|permission denied/i.test(m)) return "You don't have permission to do that.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Network problem. Check your connection and try again.";
+  if (/Invalid login credentials/i.test(m)) return "Email or password is incorrect.";
+  if (/Email not confirmed/i.test(m)) return "Please confirm your email first, then log in.";
+  if (/already registered/i.test(m)) return "An account with this email already exists. Try logging in.";
+  if (/rate limit|too many requests/i.test(m)) return "Too many attempts right now. Please wait a moment and try again.";
+  return m || "Something went wrong. Please try again.";
+}
+
+// ---- Badges ----
+export function badge(kind) {
+  const map = {
+    self: ["badge-self", "Self-reported"],
+    pending: ["badge-pending", "Awaiting review"],
+    reviewed: ["badge-reviewed", "Reviewed"],
+    draft: ["badge-draft", "Not yet submitted"],
+    public: ["badge-public", "Public"],
+    private: ["badge-draft", "Private"],
+    meets_standard: ["badge-reviewed", "Meets standard"],
+    developing: ["badge-pending", "Developing"],
+    needs_improvement: ["badge-needs", "Needs improvement"],
+  };
+  const [cls, label] = map[kind] || ["badge-draft", kind];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// ---- Rubric (shared by reviewer form and public display) ----
+export const RUBRIC = [
+  { key: "score_technical", label: "Technical quality" },
+  { key: "score_completeness", label: "Completeness vs. the brief" },
+  { key: "score_clarity", label: "Clarity of explanation" },
+  { key: "score_professional", label: "Professional practice" },
+];
+export const SCORE_LABELS = { 1: "Not yet", 2: "Developing", 3: "Proficient", 4: "Strong" };
+
+export function reviewHtml(r) {
+  if (!r) return "";
+  const rows = RUBRIC.map((c) => `<tr><td>${c.label}</td><td>${r[c.key]}/4 · ${SCORE_LABELS[r[c.key]]}</td></tr>`).join("");
+  return `<div class="review-box">
+    <h4>Reviewer feedback ${badge(r.overall)}</h4>
+    <table class="rubric"><tbody>${rows}</tbody></table>
+    <p style="white-space:pre-wrap;margin:.5rem 0">${esc(r.feedback)}</p>
+    <p class="small muted" style="margin:0">Reviewed by ${esc(r.reviewer_name || "a reviewer")} on ${fmtDate(r.reviewed_at)}</p>
+  </div>`;
+}
+
+// ---- Header / footer / nav ----
+const NAV = {
+  professional: [
+    ["dashboard.html", "Dashboard"], ["profile-edit.html", "My profile"],
+    ["projects.html", "Projects"], ["assessments.html", "Assessments"], ["browse.html", "Browse talent"],
+  ],
+  reviewer: [["review.html", "Review queue"], ["browse.html", "Browse talent"]],
+  employer: [["browse.html", "Browse talent"]],
+  guest: [["browse.html", "Browse talent"], ["login.html", "Log in"], ["register.html", "Register"]],
+};
+
+export function renderChrome(profile) {
+  const role = profile ? profile.role : "guest";
+  const here = location.pathname.split("/").pop() || "index.html";
+  const links = (NAV[role] || NAV.guest).map(([href, label]) =>
+    `<a href="${href}" ${href === here ? 'aria-current="page"' : ""}>${label}</a>`).join("");
+  const out = profile ? `<button class="linklike" id="logout-btn" type="button">Log out (${esc(profile.full_name.split(" ")[0])})</button>` : "";
+  const header = document.getElementById("site-header");
+  if (header) {
+    header.innerHTML = `<a class="skip-link" href="#main">Skip to content</a>
+      <div class="container">
+        <a class="brand" href="${role === "guest" ? "index.html" : homeFor(role)}"><span class="brand-mark" aria-hidden="true">T</span>TalentBridge</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav class="nav" id="site-nav" aria-label="Main">${links}${out}</nav>
+      </div>`;
+    const toggle = $(".nav-toggle", header), nav = $("#site-nav", header);
+    toggle.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+  }
+  const footer = document.getElementById("site-footer");
+  if (footer) {
+    footer.innerHTML = `<div class="container"><strong>TalentBridge</strong> — Show your skills. Build trust. Unlock opportunities.<br>
+      Built for the PLP × ILO Mini-Hackathon. Reviews reflect a reviewer's assessment of submitted work against a rubric; they are not an official credential.</div>`;
+  }
+}
+
+export function homeFor(role) {
+  return role === "reviewer" ? "review.html" : role === "employer" ? "browse.html" : "dashboard.html";
+}
+
+export function backendNotice(container) {
+  if (isConfigured) return false;
+  container.innerHTML = loadFailed
+    ? `<div class="alert alert-error" role="alert"><strong>Couldn't load the data service.</strong>
+        Check your internet connection and reload the page.</div>`
+    : `<div class="alert alert-warn" role="alert"><strong>Backend not connected.</strong>
+        Add your Supabase URL and anon key to <code>js/config.js</code> (see README). Until then, sign-in, saving and
+        browsing are unavailable — nothing here is simulated.</div>`;
+  return true;
+}
+
+// Native <dialog> helpers
+export function openDialog(id) { const d = document.getElementById(id); if (d && !d.open) d.showModal(); return d; }
+export function closeDialog(id) { const d = document.getElementById(id); if (d && d.open) d.close(); }
+
+export function setBusy(btn, busy, label) {
+  if (!btn) return;
+  if (busy) { btn.dataset.label = btn.textContent; btn.textContent = label || "Saving…"; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+}
+
+export async function confirmAction(message) { return window.confirm(message); }

@@ -1,0 +1,11 @@
+{
+  "name": "talentbridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TalentBridge - show your skills, build trust, unlock opportunities.",
+  "scripts": {
+    "config": "node scripts/generate-config.js",
+    "build": "node scripts/build.js",
+    "dev": "node scripts/generate-config.js && npx --yes serve . -l 3000"
+  }
+}

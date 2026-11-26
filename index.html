@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TalentBridge · Show your skills. Build trust. Unlock opportunities.</title>
+<meta name="description" content="TalentBridge helps skilled refugee digital professionals demonstrate practical skills through portfolios, assessments and reviewer feedback.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="container">
+      <h1>Show your skills.<br>Build trust.<br>Unlock opportunities.</h1>
+      <p class="tagline">TalentBridge helps skilled refugee digital professionals prove what they can do — through real projects, practical assessments and structured feedback from reviewers — so employers and clients can see evidence, not just a CV.</p>
+      <div class="row">
+        <a class="btn btn-primary" href="register.html">Create my profile</a>
+        <a class="btn btn-secondary" href="browse.html">Browse professionals</a>
+      </div>
+    </div>
+  </section>
+  <div class="container stack" style="padding-top:2rem">
+    <h2>How it works</h2>
+    <div class="grid cols-3">
+      <div class="card"><div class="step-num">1</div><h3>Professionals build evidence</h3><p class="muted">Add projects, upload files and links, and complete practical assessments.</p></div>
+      <div class="card"><div class="step-num">2</div><h3>Reviewers give feedback</h3><p class="muted">Approved reviewers score work against a four-part rubric and write structured feedback.</p></div>
+      <div class="card"><div class="step-num">3</div><h3>Employers see the proof</h3><p class="muted">Public profiles clearly separate <span class="badge badge-self">Self-reported</span> information from <span class="badge badge-reviewed">Reviewed</span> evidence.</p></div>
+    </div>
+    <div class="card card-accent">
+      <h3>Honest by design</h3>
+      <p style="margin:0">A "Reviewed" label only appears after a real reviewer has evaluated that specific piece of work. Nothing on TalentBridge is an official certification.</p>
+    </div>
+  </div>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<script src="js/config.js"></script>
+<script type="module">
+  import { initPublicChrome } from "./js/auth.js";
+  initPublicChrome();
+</script>
+</body>
+</html>
