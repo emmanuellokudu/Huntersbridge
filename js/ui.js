@@ -145,8 +145,8 @@ export function renderChrome(profile) {
   }
   const footer = document.getElementById("site-footer");
   if (footer) {
-    footer.innerHTML = `<div class="container"><strong>TalentBridge</strong> — Show your skills. Build trust. Unlock opportunities.<br>
-      Built for the PLP × ILO Mini-Hackathon. Reviews reflect a reviewer's assessment of submitted work against a rubric; they are not an official credential.</div>`;
+    const onDashboard = /^dashboard(\.html)?$/i.test(here);
+    footer.innerHTML = `<div class="container"><strong>TalentBridge</strong> — Show your skills. Build trust. Unlock opportunities.${onDashboard ? "" : "<br>\n      Built for the PLP × ILO Mini-Hackathon. Reviews reflect a reviewer's assessment of submitted work against a rubric; they are not an official credential."}</div>`;
   }
 }
 

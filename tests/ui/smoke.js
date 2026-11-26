@@ -91,6 +91,7 @@ const srv = http.createServer((q, r) => {
   ({ pg } = await open(ctx, "register.html", { guest: true }));
   check(await pg.locator("input[name=role][value=reviewer]").count() === 0, "registration offers no reviewer role");
   ({ pg } = await open(ctx, "dashboard.html"));
+  check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "dashboard footer omits hackathon/credential disclaimer");
   await pg.click("#logout-btn");
   check(await pg.locator("dialog#confirm-dlg[open]").isVisible(), "logout opens designed confirmation dialog");
   await pg.click('#confirm-dlg [data-confirm="no"]');

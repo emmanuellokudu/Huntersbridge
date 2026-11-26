@@ -4,7 +4,7 @@
 | Suite | Command | Result |
 |---|---|---|
 | RLS / database (local Postgres 16 + Supabase shim) | `supabase/tests/run.sh` | **72 / 72 pass** (baseline; not re-run locally on Windows without `psql`) |
-| UI smoke (headless Chromium, fake backend) | `NODE_PATH=<playwright> node tests/ui/smoke.js` | **44 / 44 pass** |
+| UI smoke (headless Chromium, fake backend) | `NODE_PATH=<playwright> node tests/ui/smoke.js` | **45 / 45 pass** |
 | Real Supabase E2E & 28 live security checks | Playwright + PostgREST/Storage probes against `localhost:3000` | **All checklist items & 28 / 28 security checks pass** |
 | JS syntax check of all modules | `node --check` | **pass** |
 
