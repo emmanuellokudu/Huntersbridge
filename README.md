@@ -20,7 +20,7 @@ css/styles.css                            design tokens + components (mobile-fir
 js/config.js                              Supabase URL + anon key (public values only)
 js/supabase.js, auth.js, api.js, ui.js    client, session/guards, data layer, shared UI helpers
 js/pages/*.js                             one module per page
-supabase/migrations/001–005_*.sql         schema, RLS, storage bucket + policies, assessment seed, public catalogue
+supabase/migrations/001–006_*.sql         schema, RLS, storage bucket + policies, assessment seed, public catalogue, auth gate for details
 supabase/admin/grant_reviewer.sql         how to promote a user to reviewer
 supabase/tests/                           RLS test suite (local Postgres) + run.sh
 tests/ui/                                 headless smoke test + fake backend (test-only)
@@ -78,7 +78,7 @@ Row Level Security is enabled on all 8 tables and on the storage bucket. Highlig
 
 ## Testing
 Run what was actually run:
-- **UI smoke — 47 / 47 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, dialog reload/close flow, styled logout confirmation dialog, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
+- **UI smoke — 48 / 48 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, dialog reload/close flow, styled logout confirmation dialog, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
 - **Real Supabase E2E & security verification — passed** against the connected Supabase project (`http://localhost:3000` with generated `js/config.js`):
   - Full acceptance checklist in `docs/planning/09-TESTING-AND-DEMO.md` verified end-to-end across professional (`emmanuel@gmail.com`, `daniel@gmail.com`), reviewer (`james@gmail.com`), employer (`salah@gmail.com`), and anonymous visitor flows on desktop (1280px) and mobile (375px), including real PNG/PDF uploads, signed URLs, 6 MB / `.exe` rejections, and 0 console/page errors.
   - 28 / 28 live RLS and Storage security checks passed using real account JWTs and anonymous requests (no `service_role` key anywhere in repo or `dist/`).

@@ -40,7 +40,7 @@ const srv = http.createServer((q, r) => {
       ["index.html", { guest: true }], ["login.html", { guest: true }], ["register.html", { guest: true }],
       ["dashboard.html", {}], ["profile-edit.html", {}], ["projects.html", {}], ["assessments.html", {}],
       ["review.html", { role: "reviewer" }], ["review.html?id=s2", { role: "reviewer" }], ["browse.html", { guest: true }],
-      ["profile.html?u=test-user", { guest: true }], ["profile.html?u=nobody", { guest: true }],
+      ["profile.html?u=test-user", { role: "employer" }], ["profile.html?u=nobody", { role: "employer" }],
     ];
     for (const [url, opts] of cases) {
       const { pg, errs } = await open(ctx, url, opts);
@@ -54,19 +54,23 @@ const srv = http.createServer((q, r) => {
   }
   // ---- content / interaction checks (desktop) ----
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
-  let { pg } = await open(ctx, "profile.html?u=test-user", { guest: true });
+  let { pg } = await open(ctx, "profile.html?u=test-user", { role: "employer" });
   let t = await pg.locator("main").innerText();
   check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
   check(!(await pg.locator("text=Private notes").count()), "public profile contains no private-details section");
-  ({ pg } = await open(ctx, "profile.html?u=nobody", { guest: true }));
+  ({ pg } = await open(ctx, "profile.html?u=nobody", { role: "employer" }));
   check(/not found|not public/i.test(await pg.locator("main").innerText()), "unknown/private slug shows 'Profile not found'");
   ({ pg } = await open(ctx, "browse.html", { guest: true }));
   check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
   await pg.click('a:has-text("View profile")');
+  await pg.waitForURL(/login\.html\?next=/);
+  check(/login\.html\?next=profile\.html/.test(pg.url()), "guest clicking View profile is redirected to login first");
+  ({ pg } = await open(ctx, "browse.html", { role: "employer" }));
+  await pg.click('a:has-text("View profile")');
   await pg.waitForURL(/profile\.html\?u=test-user/);
-  check(/Test User/.test(await pg.locator("main").innerText()), "View profile link from browse opens profile detail");
+  check(/Test User/.test(await pg.locator("main").innerText()), "logged-in user clicking View profile opens profile detail");
   ({ pg } = await open(ctx, "projects.html"));
   await pg.click("#new"); check(await pg.locator("dialog[open] #p-title").isVisible(), "Add project opens form dialog");
   await pg.fill("#p-title", "ab"); await pg.click("dialog button[type=submit]");

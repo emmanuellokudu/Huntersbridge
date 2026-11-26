@@ -103,9 +103,12 @@ select check_cnt('anon sees public profile only', 'select 1 from professional_pr
 select check_cnt('anon does not see private project yet', 'select 1 from projects', 'anon', null, 0);
 select check_cnt('anon cannot see review of non-public project', 'select 1 from reviews', 'anon', null, 0);
 select check_ok('alice makes project public', $q$update projects set is_public=true where id='11111111-1111-1111-1111-111111111111'$q$, 'authenticated', :A::uuid);
-select check_cnt('anon sees public project', 'select 1 from projects', 'anon', null, 1);
-select check_cnt('anon sees review for public reviewed project', 'select 1 from reviews', 'anon', null, 1);
-select check_cnt('anon sees only reviewed public submissions', 'select 1 from submissions', 'anon', null, 1);
+select check_cnt('anon cannot see public project without login', 'select 1 from projects', 'anon', null, 0);
+select check_cnt('employer sees public project', 'select 1 from projects', 'authenticated', :E::uuid, 1);
+select check_cnt('anon cannot see review without login', 'select 1 from reviews', 'anon', null, 0);
+select check_cnt('employer sees review for public reviewed project', 'select 1 from reviews', 'authenticated', :E::uuid, 1);
+select check_cnt('anon cannot see submissions without login', 'select 1 from submissions', 'anon', null, 0);
+select check_cnt('employer sees only reviewed public submissions', 'select 1 from submissions', 'authenticated', :E::uuid, 1);
 select check_cnt('anon cannot read profiles (accounts) table', 'select 1 from profiles', 'anon', null, 0);
 select check_cnt('employer cannot read others accounts', 'select 1 from profiles', 'authenticated', :E::uuid, 1);
 select check_denied('anon cannot insert anything', $q$insert into projects(user_id,title,description) values (gen_random_uuid(),'anon','anon attempt text')$q$, 'anon', null);
@@ -118,9 +121,10 @@ select check_ok('alice registers file metadata', format($q$insert into evidence_
 select check_denied('file metadata with foreign path rejected', format($q$insert into evidence_files(user_id,project_id,storage_path,file_name,mime_type,size_bytes) values (%L,'11111111-1111-1111-1111-111111111111','b0000000-0000-0000-0000-00000000000b/x.png','x.png','image/png',10)$q$, :A), 'authenticated', :A::uuid);
 select check_denied('file over 5MB rejected by schema', format($q$insert into evidence_files(user_id,project_id,storage_path,file_name,mime_type,size_bytes) values (%L,'11111111-1111-1111-1111-111111111111','a0000000-0000-0000-0000-00000000000a/big.png','big.png','image/png',6000000)$q$, :A), 'authenticated', :A::uuid);
 select check_cnt('file metadata of a public project is visible to other users', 'select 1 from evidence_files', 'authenticated', :B::uuid, 1);
-select check_cnt('anon can open file of public reviewed project', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'anon', null, 1);
+select check_cnt('anon cannot open file without login', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'anon', null, 0);
+select check_cnt('employer can open file of public reviewed project', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'authenticated', :E::uuid, 1);
 update projects set is_public=false where id='11111111-1111-1111-1111-111111111111';
-select check_cnt('anon cannot open file once project is private', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'anon', null, 0);
+select check_cnt('employer cannot open file once project is private', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'authenticated', :E::uuid, 0);
 select check_cnt('bob cannot open alice private file', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'authenticated', :B::uuid, 0);
 select check_cnt('reviewer can open evidence', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'authenticated', :R::uuid, 1);
 select check_cnt('alice can open own file', $q$select 1 from storage.objects where bucket_id='evidence'$q$, 'authenticated', :A::uuid, 1);

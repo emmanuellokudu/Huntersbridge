@@ -1,15 +1,15 @@
-// Public professional profile (shareable: profile.html?u=<slug>). Visible to anyone when is_public.
-import { initPublicChrome } from "../auth.js";
+// Professional profile details (profile.html?u=<slug>). Requires login; shows public content when is_public.
+import { requireAuth } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, backendNotice, renderChrome } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
 
-if (backendNotice(app)) renderChrome(null);
-else {
-  await initPublicChrome();
-  if (!slug) app.innerHTML = emptyHtml("No profile specified", "Use a link like profile.html?u=name.", `<a class="btn btn-primary" href="browse.html">Browse talent</a>`);
+app.innerHTML = loadingHtml();
+const me = await requireAuth(null, app);
+if (me) {
+  if (!slug) app.innerHTML = emptyHtml("No profile specified", "Use a link like profile.html?u=name.", `<a class="btn btn-primary" href="${pageHref("browse.html")}">Browse talent</a>`);
   else load();
 }
 
@@ -17,7 +17,7 @@ async function load() {
   app.innerHTML = loadingHtml();
   let data;
   try { data = await getPublicProfile(slug); } catch (e) { app.innerHTML = `<div class="alert alert-error" role="alert">${esc(friendlyError(e))}</div>`; return; }
-  if (!data) { app.innerHTML = emptyHtml("Profile not found", "This profile doesn't exist or is not public.", `<a class="btn btn-primary" href="browse.html">Browse talent</a>`); return; }
+  if (!data) { app.innerHTML = emptyHtml("Profile not found", "This profile doesn't exist or is not public.", `<a class="btn btn-primary" href="${pageHref("browse.html")}">Browse talent</a>`); return; }
   const { profile: p, projects, submissions, reviews, files } = data;
   document.title = `${p.display_name} · TalentBridge`;
   const reviewFor = (sid) => reviews.find((r) => r.submission_id === sid);

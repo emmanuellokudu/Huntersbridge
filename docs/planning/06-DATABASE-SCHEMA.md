@@ -44,13 +44,15 @@ Bucket `evidence`, **private**, 5 MB limit, MIME allow-list (pdf, png, jpeg, web
 Four assessment briefs (no users, no scores): Responsive landing page (Web development), UI design: onboarding flow (UI/UX design), Data cleaning and summary (Data analysis), Professional client email and plan (Remote work readiness).
 
 ## RLS summary
-| Table | Owner | Reviewer | Anon / others |
-|---|---|---|---|
-| profiles | read/update own name (not role) | read submitters | none |
-| professional_profiles | CRUD own (professionals) | — | read if `is_public` |
-| profile_private | CRUD own | none | none |
-| projects | CRUD own | read if submitted | read if profile+project public |
-| assessments | — | — | read active |
-| submissions | insert/withdraw own, toggle share | read all | read if reviewed + public |
-| evidence_files | CRUD own | read for submissions | read if public |
-| reviews | read own | insert as self, **no update/delete** | read if submission public |
+| Table | Owner | Reviewer | Authenticated / Others | Anon (Guest) |
+|---|---|---|---|---|
+| profiles | read/update own name (not role) | read submitters | read public | none |
+| professional_profiles | CRUD own (professionals) | — | read if `is_public` | read if `is_public` (browse) |
+| profile_private | CRUD own | none | none | none |
+| projects | CRUD own | read if submitted | read if profile+project public | none (auth required) |
+| assessments | — | — | read active | read active |
+| submissions | insert/withdraw own, toggle share | read all | read if reviewed + public | none (auth required) |
+| evidence_files | CRUD own | read for submissions | read if public | none (auth required) |
+| reviews | read own | insert as self, **no update/delete** | read if submission public | none (auth required) |
+
+> *Note (Migration 006):* While `professional_profiles` cards remain visible in directory search on `browse.html`, full profile details (projects, submissions, evidence files, rubrics/reviews) require authentication (`to authenticated`) to view. Guests are redirected to login.

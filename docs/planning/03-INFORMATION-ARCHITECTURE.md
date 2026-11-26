@@ -5,8 +5,9 @@
 Public
   index.html            Landing: value proposition, how it works, CTAs
   browse.html           Search/browse public profiles
-  profile.html?u=slug   Public professional profile (shareable)
   login.html · register.html
+Authenticated (any role)
+  profile.html?u=slug   Professional profile details (requires login)
 Professional (auth, role=professional)
   dashboard.html        Counts, getting-started checklist, recent feedback
   profile-edit.html     Public profile + private details
