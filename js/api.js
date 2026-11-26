@@ -4,6 +4,32 @@ import { supabase, EVIDENCE_BUCKET, MAX_FILE_BYTES, ALLOWED_FILE_TYPES } from ".
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
 const one = (v) => (Array.isArray(v) ? v[0] || null : v || null);
 
+function isImage(f) {
+  const mime = (f?.mime_type || "").toLowerCase();
+  if (mime.startsWith("image/")) return true;
+  const name = (f?.file_name || f?.name || "").toLowerCase();
+  return /\.(png|jpe?g|webp|gif|svg)$/i.test(name);
+}
+
+export async function attachSignedUrls(files) {
+  if (!files || !files.length || !supabase) return files;
+  const imgFiles = files.filter(isImage);
+  if (!imgFiles.length) return files;
+  try {
+    const paths = imgFiles.map((f) => f.storage_path);
+    const { data, error } = await supabase.storage.from(EVIDENCE_BUCKET).createSignedUrls(paths, 3600);
+    if (!error && Array.isArray(data)) {
+      const map = new Map(data.filter((item) => item && item.signedUrl).map((item) => [item.path, item.signedUrl]));
+      for (const f of imgFiles) {
+        if (map.has(f.storage_path)) f.signedUrl = map.get(f.storage_path);
+      }
+    }
+  } catch (e) {
+    console.warn("TalentBridge: unable to sign evidence image URLs", e);
+  }
+  return files;
+}
+
 // ---------- Professional profile ----------
 export async function getProfessionalProfile(uid) {
   return unwrap(await supabase.from("professional_profiles").select("*").eq("user_id", uid).maybeSingle());
@@ -37,6 +63,7 @@ export async function listMyProjects(uid) {
     .select("id, project_id, status, submitted_at, reviews(*)").eq("kind", "project").in("project_id", ids)
     .order("submitted_at", { ascending: false }));
   const files = unwrap(await supabase.from("evidence_files").select("*").in("project_id", ids).order("created_at"));
+  await attachSignedUrls(files);
   return projects.map((p) => {
     const psubs = subs.filter((s) => s.project_id === p.id);
     const latest = psubs[0] || null;
@@ -151,7 +178,9 @@ export async function getSubmissionForReview(id) {
   const projectFiles = s.project_id
     ? unwrap(await supabase.from("evidence_files").select("*").eq("project_id", s.project_id)) : [];
   const subFiles = unwrap(await supabase.from("evidence_files").select("*").eq("submission_id", id));
-  return { ...s, review: one(s.reviews), project: one(s.projects), files: [...projectFiles, ...subFiles] };
+  const allFiles = [...projectFiles, ...subFiles];
+  await attachSignedUrls(allFiles);
+  return { ...s, review: one(s.reviews), project: one(s.projects), files: allFiles };
 }
 
 export async function submitReview(reviewerId, submissionId, form) {
@@ -194,5 +223,6 @@ export async function getPublicProfile(slug) {
   if (projectIds.size) fileFilters.push(`project_id.in.(${[...projectIds].join(",")})`);
   if (subIds.length) fileFilters.push(`submission_id.in.(${subIds.join(",")})`);
   const files = fileFilters.length ? unwrap(await supabase.from("evidence_files").select("*").or(fileFilters.join(","))) : [];
+  await attachSignedUrls(files);
   return { profile: pp, projects, submissions: subs, reviews, files };
 }

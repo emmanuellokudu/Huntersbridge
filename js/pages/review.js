@@ -1,7 +1,7 @@
 // Reviewer dashboard: queue, evidence inspection, rubric form. Authorisation is enforced by RLS.
 import { requireAuth } from "../auth.js";
 import { listQueue, getSubmissionForReview, submitReview, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, setBusy, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, RUBRIC, SCORE_LABELS } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, setBusy, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, RUBRIC, SCORE_LABELS, getProjectImage } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -39,16 +39,20 @@ async function detail(id) {
   const title = s.kind === "project" ? s.project?.title : s.assessments?.title;
   const link = safeUrl(s.kind === "project" ? s.project?.project_url : s.link_url);
   const own = s.user_id === me.id;
+  const img = s.kind === "project" ? getProjectImage(s.project, s.files) : null;
   app.innerHTML = `<div class="stack">
     <p><a href="review.html">← Back to queue</a></p>
     <div class="row between"><h1 style="margin:0">${esc(title || "Submission")}</h1>${badge(s.status)}</div>
     <p class="muted">By ${esc(s.profiles?.full_name || "Professional")} · ${s.kind === "project" ? "Portfolio project" : esc(s.assessments?.skill_area)} · submitted ${fmtDate(s.submitted_at)}</p>
-    <section class="card">
-      ${s.kind === "assessment" ? `<details><summary>Assessment brief</summary><p class="small" style="white-space:pre-wrap">${esc(s.assessments?.instructions)}</p></details>` : ""}
-      <h3>${s.kind === "project" ? "Project description (self-reported)" : "Response"}</h3>
-      <p style="white-space:pre-wrap">${esc(s.kind === "project" ? s.project?.description : s.response_text) || "—"}</p>
-      ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a></p>` : ""}
-      ${s.files.length ? `<ul class="file-list">${s.files.map((f) => `<li><span>${esc(f.file_name)}</span><button class="btn btn-secondary btn-sm" data-file="${f.id}" type="button">Open evidence</button></li>`).join("")}</ul>` : `<p class="small muted">No files attached.</p>`}
+    <section class="card project-card ${img ? "has-media" : ""}">
+      ${img ? `<div class="project-media"><a href="${esc(img.url)}" target="_blank" rel="noopener noreferrer" title="View full image"><img src="${esc(img.url)}" alt="${esc(img.alt)}" class="project-img" loading="lazy" onerror="this.closest('.project-media').style.display='none'"></a></div>` : ""}
+      <div class="project-body">
+        ${s.kind === "assessment" ? `<details><summary>Assessment brief</summary><p class="small" style="white-space:pre-wrap">${esc(s.assessments?.instructions)}</p></details>` : ""}
+        <h3>${s.kind === "project" ? "Project description (self-reported)" : "Response"}</h3>
+        <p style="white-space:pre-wrap">${esc(s.kind === "project" ? s.project?.description : s.response_text) || "—"}</p>
+        ${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a></p>` : ""}
+        ${s.files.length ? `<ul class="file-list">${s.files.map((f) => `<li><span>${esc(f.file_name)}</span><button class="btn btn-secondary btn-sm" data-file="${f.id}" type="button">Open evidence</button></li>`).join("")}</ul>` : `<p class="small muted">No files attached.</p>`}
+      </div>
     </section>
     <section id="review-area"></section></div>`;
   $$("[data-file]").forEach((b) => b.addEventListener("click", async () => {

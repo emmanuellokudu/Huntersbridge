@@ -1,7 +1,7 @@
 // Professional profile details (profile.html?u=<slug>). Requires login; shows public content when is_public.
 import { requireAuth } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
@@ -31,12 +31,19 @@ async function load() {
   const fileList = (list) => list.length ? `<ul class="file-list">${list.map((f) => `<li><span>${esc(f.file_name)}</span><button class="btn btn-secondary btn-sm" data-file="${f.id}" type="button">View evidence</button></li>`).join("")}</ul>` : "";
   const projectCard = (proj, sub) => {
     const url = safeUrl(proj.project_url), r = sub ? reviewFor(sub.id) : null;
-    return `<article class="card"><div class="row between"><h3 style="margin:0">${esc(proj.title)}</h3>${r ? badge("reviewed") : badge("self")}</div>
-      <p class="small muted">${r ? "Description is self-reported; the review below is independent." : "Self-reported — not yet reviewed."}</p>
-      <p style="white-space:pre-wrap">${esc(proj.description)}</p>
-      ${url ? `<p class="small"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
-      <div>${proj.skills.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
-      ${fileList(filesFor((f) => f.project_id === proj.id))}${reviewHtml(r)}</article>`;
+    const projFiles = filesFor((f) => f.project_id === proj.id);
+    const img = getProjectImage(proj, projFiles);
+    return `<article class="card project-card ${img ? "has-media" : ""}">
+      ${img ? `<div class="project-media"><a href="${esc(img.url)}" target="_blank" rel="noopener noreferrer" title="View full image"><img src="${esc(img.url)}" alt="${esc(img.alt)}" class="project-img" loading="lazy" onerror="this.closest('.project-media').style.display='none'"></a></div>` : ""}
+      <div class="project-body">
+        <div class="row between"><h3 style="margin:0">${esc(proj.title)}</h3>${r ? badge("reviewed") : badge("self")}</div>
+        <p class="small muted">${r ? "Description is self-reported; the review below is independent." : "Self-reported — not yet reviewed."}</p>
+        <p style="white-space:pre-wrap">${esc(proj.description)}</p>
+        ${url ? `<p class="small"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
+        <div>${proj.skills.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+        ${fileList(projFiles)}${reviewHtml(r)}
+      </div>
+    </article>`;
   };
   app.innerHTML = `<div class="stack">
     <section class="card"><div class="row" style="align-items:flex-start"><div class="avatar" aria-hidden="true">${esc(p.display_name.charAt(0).toUpperCase())}</div>

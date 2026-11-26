@@ -2,7 +2,7 @@
 import { requireAuth } from "../auth.js";
 import { listMyProjects, saveProject, deleteProject, uploadEvidence, deleteEvidence, openEvidence, validateFile, requestProjectReview, getProfessionalProfile } from "../api.js";
 import { ALLOWED_FILE_TYPES } from "../supabase.js";
-import { $, $$, esc, toast, friendlyError, setBusy, parseSkills, isHttpUrl, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, openDialog, closeDialog, confirmAction, safeUrl } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, setBusy, parseSkills, isHttpUrl, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, openDialog, closeDialog, confirmAction, safeUrl, getProjectImage } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -38,24 +38,29 @@ function render() {
 
 function card(p) {
   const url = safeUrl(p.project_url);
+  const img = getProjectImage(p, p.files);
   const files = p.files.map((f) => `<li><span>${esc(f.file_name)} <span class="muted small">(${(f.size_bytes / 1024).toFixed(0)} KB)</span></span>
       <span class="row"><button class="btn btn-secondary btn-sm" data-act="open-file" data-file="${f.id}" data-id="${p.id}" type="button">Open</button>
       <button class="btn btn-danger btn-sm" data-act="del-file" data-file="${f.id}" data-id="${p.id}" type="button">Remove</button></span></li>`).join("");
-  return `<article class="card" aria-label="${esc(p.title)}">
-    <div class="row between"><h3 style="margin:0">${esc(p.title)}</h3>
-      <span class="row">${statusBadge(p)} ${p.is_public ? badge("public") : badge("private")}</span></div>
-    <p class="small muted">Added ${fmtDate(p.created_at)}${p.pendingSubmission ? ` · review requested ${fmtDate(p.pendingSubmission.submitted_at)}` : ""}</p>
-    <p style="white-space:pre-wrap">${esc(p.description)}</p>
-    ${url ? `<p class="small"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
-    <div>${p.skills.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
-    ${files ? `<ul class="file-list">${files}</ul>` : `<p class="small muted">No evidence files attached.</p>`}
-    ${reviewHtml(p.review)}
-    <div class="row" style="margin-top:.75rem">
-      <button class="btn btn-secondary btn-sm" data-act="edit" data-id="${p.id}" type="button">Edit / add files</button>
-      ${p.review || p.pendingSubmission ? "" : `<button class="btn btn-primary btn-sm" data-act="request" data-id="${p.id}" type="button">Request review</button>`}
-      ${p.review && !p.pendingSubmission ? `<button class="btn btn-secondary btn-sm" data-act="request" data-id="${p.id}" type="button">Request new review</button>` : ""}
-      <button class="btn btn-danger btn-sm" data-act="delete" data-id="${p.id}" type="button">Delete</button>
-    </div></article>`;
+  return `<article class="card project-card ${img ? "has-media" : ""}" aria-label="${esc(p.title)}">
+    ${img ? `<div class="project-media"><a href="${esc(img.url)}" target="_blank" rel="noopener noreferrer" title="View full image"><img src="${esc(img.url)}" alt="${esc(img.alt)}" class="project-img" loading="lazy" onerror="this.closest('.project-media').style.display='none'"></a></div>` : ""}
+    <div class="project-body">
+      <div class="row between"><h3 style="margin:0">${esc(p.title)}</h3>
+        <span class="row">${statusBadge(p)} ${p.is_public ? badge("public") : badge("private")}</span></div>
+      <p class="small muted">Added ${fmtDate(p.created_at)}${p.pendingSubmission ? ` · review requested ${fmtDate(p.pendingSubmission.submitted_at)}` : ""}</p>
+      <p style="white-space:pre-wrap">${esc(p.description)}</p>
+      ${url ? `<p class="small"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></p>` : ""}
+      <div>${p.skills.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+      ${files ? `<ul class="file-list">${files}</ul>` : `<p class="small muted">No evidence files attached.</p>`}
+      ${reviewHtml(p.review)}
+      <div class="row" style="margin-top:.75rem">
+        <button class="btn btn-secondary btn-sm" data-act="edit" data-id="${p.id}" type="button">Edit / add files</button>
+        ${p.review || p.pendingSubmission ? "" : `<button class="btn btn-primary btn-sm" data-act="request" data-id="${p.id}" type="button">Request review</button>`}
+        ${p.review && !p.pendingSubmission ? `<button class="btn btn-secondary btn-sm" data-act="request" data-id="${p.id}" type="button">Request new review</button>` : ""}
+        <button class="btn btn-danger btn-sm" data-act="delete" data-id="${p.id}" type="button">Delete</button>
+      </div>
+    </div>
+  </article>`;
 }
 
 async function handle(act, id, fileId, btn) {

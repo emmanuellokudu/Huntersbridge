@@ -213,3 +213,24 @@ export function confirmAction(message, { title = "Please confirm", confirmLabel 
     d.showModal();
   });
 }
+
+export function isImageFile(file) {
+  if (!file) return false;
+  const mime = (file.mime_type || "").toLowerCase();
+  if (mime.startsWith("image/")) return true;
+  const name = (file.file_name || file.name || "").toLowerCase();
+  return /\.(png|jpe?g|webp|gif|svg)$/i.test(name);
+}
+
+export function isImageUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  return /^https?:\/\/.*\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(url.trim());
+}
+
+export function getProjectImage(proj, files = []) {
+  const imgFile = (files || []).find(isImageFile);
+  if (imgFile?.signedUrl) return { url: imgFile.signedUrl, alt: proj?.title || imgFile.file_name, file: imgFile };
+  if (isImageUrl(proj?.project_url)) return { url: proj.project_url, alt: proj?.title || "Project image" };
+  return null;
+}
+
