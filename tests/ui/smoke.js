@@ -63,6 +63,7 @@ const srv = http.createServer((q, r) => {
   ({ pg } = await open(ctx, "browse.html", { guest: true }));
   check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
+  check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
   ({ pg } = await open(ctx, "projects.html"));
   await pg.click("#new"); check(await pg.locator("dialog[open] #p-title").isVisible(), "Add project opens form dialog");
   await pg.fill("#p-title", "ab"); await pg.click("dialog button[type=submit]");
@@ -91,7 +92,7 @@ const srv = http.createServer((q, r) => {
   ({ pg } = await open(ctx, "register.html", { guest: true }));
   check(await pg.locator("input[name=role][value=reviewer]").count() === 0, "registration offers no reviewer role");
   ({ pg } = await open(ctx, "dashboard.html"));
-  check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "dashboard footer omits hackathon/credential disclaimer");
+  check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "dashboard footer omits hackathon/credential line");
   await pg.click("#logout-btn");
   check(await pg.locator("dialog#confirm-dlg[open]").isVisible(), "logout opens designed confirmation dialog");
   await pg.click('#confirm-dlg [data-confirm="no"]');

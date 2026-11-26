@@ -26,7 +26,7 @@ Employer (auth, role=employer)
 | Reviewer | Review queue · Browse talent · Log out |
 | Employer | Browse talent · Log out |
 
-Mobile: links collapse behind a **Menu** button. Footer states reviews are not official credentials.
+Mobile: links collapse behind a **Menu** button. Landing and public profile pages state reviews are not official certifications.
 
 ## Content model (what a viewer can see)
 | Content | Owner | Reviewer | Public visitor |
