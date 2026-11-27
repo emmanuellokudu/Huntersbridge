@@ -118,6 +118,8 @@ const srv = http.createServer((q, r) => {
   ({ pg } = await open(ctx, "register.html", { guest: true }));
   check(await pg.locator("input[name=role][value=reviewer]").count() === 0, "registration offers no reviewer role");
   ({ pg } = await open(ctx, "dashboard.html"));
+  check(await pg.locator("#site-nav .nav-avatar").isVisible(), "navbar renders user avatar next to logout button");
+  check((await pg.locator("#logout-btn").innerText()).trim() === "Log out", "logout button displays 'Log out' without raw name");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "dashboard footer omits hackathon/credential line");
   await pg.click("#logout-btn");
   check(await pg.locator("dialog#confirm-dlg[open]").isVisible(), "logout opens designed confirmation dialog");

@@ -69,6 +69,13 @@ main { padding: 1.5rem 0 3rem; min-height: 70vh; }
   .nav a, .nav button.linklike { padding: .25rem 0; width: auto; }
 }
 
+.nav-user { display: flex; align-items: center; gap: .6rem; }
+.nav-avatar-link { display: inline-flex !important; align-items: center; text-decoration: none; padding: 0 !important; width: auto !important; }
+.nav-avatar { width: 34px !important; height: 34px !important; font-size: .88rem !important; flex: none; }
+@media (max-width: 799px) {
+  .nav-user { padding: .6rem .25rem 0; border-top: 1px solid var(--line); margin-top: .4rem; }
+}
+
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .55rem 1.1rem; border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s; }
 .btn-primary { background: var(--crimson-600); color: #fff; }

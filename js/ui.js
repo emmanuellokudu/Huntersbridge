@@ -135,7 +135,14 @@ export function renderChrome(profile) {
     const active = href === here || href === `${here}.html`;
     return `<a href="${pageHref(href)}" ${active ? 'aria-current="page"' : ""}>${label}</a>`;
   }).join("");
-  const out = profile ? `<button class="linklike" id="logout-btn" type="button">Log out (${esc(profile.full_name.split(" ")[0])})</button>` : "";
+  const out = profile
+    ? `<div class="nav-user">
+        <a href="${pageHref(profile.role === "professional" ? "profile-edit.html" : homeFor(profile.role))}" class="nav-avatar-link" title="${esc(profile.full_name)}" aria-label="${esc(profile.full_name)}'s profile">
+          ${renderAvatar(profile, { size: "small", className: "nav-avatar" })}
+        </a>
+        <button class="linklike" id="logout-btn" type="button">Log out</button>
+      </div>`
+    : "";
   const header = document.getElementById("site-header");
   if (header) {
     header.innerHTML = `<a class="skip-link" href="#main">Skip to content</a>

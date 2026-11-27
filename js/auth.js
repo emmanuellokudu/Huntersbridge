@@ -12,10 +12,22 @@ export async function getSession() {
 export async function getMyProfile() {
   const session = await getSession();
   if (!session) return null;
-  const { data, error } = await supabase
-    .from("profiles").select("id, role, full_name, organisation").eq("id", session.user.id).maybeSingle();
-  if (error) throw error;
-  return data ? { ...data, email: session.user.email } : null;
+  let res = await supabase
+    .from("profiles").select("id, role, full_name, organisation, avatar_url").eq("id", session.user.id).maybeSingle();
+  if (res.error && res.error.message && res.error.message.includes("avatar_url")) {
+    res = await supabase
+      .from("profiles").select("id, role, full_name, organisation").eq("id", session.user.id).maybeSingle();
+  }
+  if (res.error) throw res.error;
+  const data = res.data;
+  if (!data) return null;
+  if (!data.avatar_url && data.role === "professional") {
+    try {
+      const pp = await supabase.from("professional_profiles").select("avatar_url").eq("user_id", session.user.id).maybeSingle();
+      if (pp?.data?.avatar_url) data.avatar_url = pp.data.avatar_url;
+    } catch {}
+  }
+  return { ...data, email: session.user.email };
 }
 
 export async function signUp({ email, password, fullName, role, organisation }) {
