@@ -25,7 +25,7 @@ export async function attachSignedUrls(files) {
       }
     }
   } catch (e) {
-    console.warn("TalentBridge: unable to sign evidence image URLs", e);
+    console.warn("Huntersbridge: unable to sign evidence image URLs", e);
   }
   return files;
 }

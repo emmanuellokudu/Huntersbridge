@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
     if (err) {
       if (err.code === "ENOENT" || err.code === "EISDIR") {
         res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-        return res.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p><a href='/'>Back to TalentBridge</a></p></body></html>");
+        return res.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>404 Not Found</title></head><body><h1>404 Not Found</h1><p><a href='/'>Back to Huntersbridge</a></p></body></html>");
       }
       res.writeHead(500, { "Content-Type": "text/plain" });
       return res.end("Server Error: " + err.message);
@@ -57,5 +57,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, () => {
-  console.log(`TalentBridge running at http://localhost:${port}/`);
+  console.log(`Huntersbridge running at http://localhost:${port}/`);
 });

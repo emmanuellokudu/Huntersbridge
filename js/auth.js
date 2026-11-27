@@ -47,7 +47,7 @@ export async function signIn(email, password) {
 
 export async function signOut() {
   const ok = await confirmAction("You will need to log in again to manage your account.", {
-    title: "Log out of TalentBridge?",
+    title: "Log out of Huntersbridge?",
     confirmLabel: "Log out",
     cancelLabel: "Stay logged in",
   });

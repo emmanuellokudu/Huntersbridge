@@ -1,4 +1,4 @@
-# TalentBridge
+# Huntersbridge
 
 **Show your skills. Build trust. Unlock opportunities.**
 Portfolio, practical-assessment and reviewer-feedback platform for skilled refugee digital professionals

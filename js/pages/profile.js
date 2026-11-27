@@ -25,7 +25,7 @@ async function load() {
   if (!data) { app.innerHTML = emptyHtml("Profile not found", "This profile doesn't exist or is not public.", `<a class="btn btn-primary" href="${pageHref("browse.html")}">Browse talent</a>`); return; }
   const { profile: p, projects, submissions, reviews, files } = data;
   const ratingSummary = computeAverageRating(ratings);
-  document.title = `${p.display_name} · TalentBridge`;
+  document.title = `${p.display_name} · Huntersbridge`;
   const reviewFor = (sid) => reviews.find((r) => r.submission_id === sid);
   const filesFor = (pred) => files.filter(pred);
   const reviewedByProject = new Map(submissions.filter((s) => s.kind === "project").map((s) => [s.project_id, s]));
@@ -165,7 +165,7 @@ async function load() {
         `).join("")}
       </div>` : `<p class="small muted" style="margin-top:.75rem">No client ratings submitted yet. Be the first to leave a review!</p>`}
     </section>
-    <div class="alert alert-info"><strong>How to read this page:</strong> ${badge("self")} items are written by the professional. ${badge("reviewed")} items have been scored by a TalentBridge reviewer against a rubric. Reviews are not official certifications.</div>
+    <div class="alert alert-info"><strong>How to read this page:</strong> ${badge("self")} items are written by the professional. ${badge("reviewed")} items have been scored by a Huntersbridge reviewer against a rubric. Reviews are not official certifications.</div>
     <h2>Reviewed evidence</h2>
     ${reviewedProjects.length || assessments.length ? `<div class="stack">
       ${reviewedProjects.map((x) => projectCard(x, reviewedByProject.get(x.id))).join("")}

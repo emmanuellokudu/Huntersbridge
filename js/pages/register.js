@@ -20,7 +20,7 @@ function render() {
       <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="8" required><div class="hint">At least 8 characters.</div></div>
       <button class="btn btn-primary btn-block" type="submit">Create account</button>
     </form>
-    <p class="small muted" style="margin-top:1rem">Already registered? <a href="login.html">Log in</a>. Reviewer accounts are granted by the TalentBridge team and can't be self-selected.</p>
+    <p class="small muted" style="margin-top:1rem">Already registered? <a href="login.html">Log in</a>. Reviewer accounts are granted by the Huntersbridge team and can't be self-selected.</p>
   </div>`;
   const orgField = $("#org-field");
   app.querySelectorAll('input[name="role"]').forEach((r) =>

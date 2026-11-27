@@ -3,7 +3,7 @@
 // `loadFailed` is set so pages can show a clear message instead of hanging.
 const SUPABASE_JS_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 
-const cfg = window.TALENTBRIDGE_CONFIG || {};
+const cfg = window.HUNTERSBRIDGE_CONFIG || window.TALENTBRIDGE_CONFIG || {};
 
 export const hasCredentials = Boolean(
   cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && /^https:\/\//.test(cfg.SUPABASE_URL)
@@ -19,7 +19,7 @@ if (hasCredentials) {
     });
   } catch (e) {
     loadFailed = true;
-    console.error("TalentBridge: could not load the Supabase client library.", e);
+    console.error("Huntersbridge: could not load the Supabase client library.", e);
   }
 }
 

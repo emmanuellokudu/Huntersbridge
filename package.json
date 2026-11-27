@@ -1,8 +1,8 @@
 {
-  "name": "talentbridge",
+  "name": "huntersbridge",
   "version": "1.0.0",
   "private": true,
-  "description": "TalentBridge - show your skills, build trust, unlock opportunities.",
+  "description": "Huntersbridge - show your skills, build trust, unlock opportunities.",
   "scripts": {
     "config": "node scripts/generate-config.js",
     "build": "node scripts/build.js",

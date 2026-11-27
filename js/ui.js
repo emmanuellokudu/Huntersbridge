@@ -147,7 +147,7 @@ export function renderChrome(profile) {
   if (header) {
     header.innerHTML = `<a class="skip-link" href="#main">Skip to content</a>
       <div class="container">
-        <a class="brand" href="${role === "guest" ? "index.html" : homeFor(role)}"><span class="brand-mark" aria-hidden="true">T</span>TalentBridge</a>
+        <a class="brand" href="${role === "guest" ? "index.html" : homeFor(role)}"><span class="brand-mark" aria-hidden="true">H</span>Huntersbridge</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <nav class="nav" id="site-nav" aria-label="Main">${links}${out}</nav>
       </div>`;
@@ -159,7 +159,7 @@ export function renderChrome(profile) {
   }
   const footer = document.getElementById("site-footer");
   if (footer) {
-    footer.innerHTML = `<div class="container"><strong>TalentBridge</strong> — Show your skills. Build trust. Unlock opportunities.</div>`;
+    footer.innerHTML = `<div class="container"><strong>Huntersbridge</strong> — Show your skills. Build trust. Unlock opportunities.</div>`;
   }
 }
 

@@ -22,12 +22,15 @@ const srv = http.createServer((q, r) => {
     await pg.route(/fonts\.(googleapis|gstatic)/, (route) => route.abort());
     await pg.addInitScript(([c, role, guest]) => {
       window.__TB_ROLE = role; window.__TB_GUEST = guest;
-      if (c) window.TALENTBRIDGE_CONFIG = { SUPABASE_URL: "https://fake.supabase.co", SUPABASE_ANON_KEY: "anon" };
+      if (c) {
+        window.HUNTERSBRIDGE_CONFIG = { SUPABASE_URL: "https://fake.supabase.co", SUPABASE_ANON_KEY: "anon" };
+        window.TALENTBRIDGE_CONFIG = window.HUNTERSBRIDGE_CONFIG;
+      }
     }, [configured, role, guest]);
     // config.js may contain real values locally; always intercept it so configured/unconfigured states are isolated
     await pg.route("**/js/config.js", (route) => route.fulfill({
       contentType: "text/javascript",
-      body: configured ? "" : "window.TALENTBRIDGE_CONFIG = {};",
+      body: configured ? "" : "window.HUNTERSBRIDGE_CONFIG = {}; window.TALENTBRIDGE_CONFIG = {};",
     }));
     await pg.goto(`http://localhost:8099/${url}`, { waitUntil: "networkidle" });
     return { pg, errs };

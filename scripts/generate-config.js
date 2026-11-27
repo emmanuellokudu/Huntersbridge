@@ -8,7 +8,8 @@ if (process.env.SUPABASE_SERVICE_ROLE_KEY && key === process.env.SUPABASE_SERVIC
   console.error("Refusing to write: SUPABASE_ANON_KEY must not be the service-role key."); process.exit(1);
 }
 const out = `// Generated from environment variables. Public values only (anon key).
-window.TALENTBRIDGE_CONFIG = ${JSON.stringify({ SUPABASE_URL: url, SUPABASE_ANON_KEY: key }, null, 2)};
+window.HUNTERSBRIDGE_CONFIG = ${JSON.stringify({ SUPABASE_URL: url, SUPABASE_ANON_KEY: key }, null, 2)};
+window.TALENTBRIDGE_CONFIG = window.HUNTERSBRIDGE_CONFIG;
 `;
 const target = process.argv[2] || path.join(__dirname, "..", "js", "config.js");
 fs.writeFileSync(target, out);
