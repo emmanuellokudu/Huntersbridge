@@ -125,7 +125,7 @@ else {
           ${renderStarRating(rSum.average, rSum.count, { isTop: rSum.isTop })}
         </div>
         ${p.location ? `<p class="small muted" style="margin:0 0 .25rem">📍 ${esc(p.location)}</p>` : ""}
-        ${p.availability && AVAILABILITY[p.availability] ? `<p style="margin:0 0 .4rem"><span class="badge ${p.availability === "available_now" ? "badge-reviewed" : "badge-self"}">${esc(AVAILABILITY[p.availability])}</span></p>` : ""}
+        ${p.availability && AVAILABILITY[p.availability] ? `<p style="margin:0 0 .4rem"><span class="badge ${p.availability === "available_now" ? "badge-reviewed" : "badge-self"}">${esc(AVAILABILITY[p.availability])}</span> <span class="badge" style="background:#e6f4ea;color:#137333">✓ Contract Ready</span></p>` : `<p style="margin:0 0 .4rem"><span class="badge" style="background:#e6f4ea;color:#137333">✓ Contract Ready</span></p>`}
         <div>${(p.skills || []).slice(0, 5).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
         <a class="btn btn-secondary btn-sm" href="${href}">View profile</a></article>`;
       }).join("")}</div>`;

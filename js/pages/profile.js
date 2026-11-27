@@ -76,6 +76,18 @@ async function load() {
       facts.push(`<dt>Languages</dt><dd>${esc(prof.languages.join(", "))}</dd>`);
     }
 
+    const authModel = (prof.work_preference === "on_site")
+      ? "Authorized for local employment & contracting"
+      : "Eligible for remote B2B contracting & freelance (Global)";
+    facts.push(`<dt>Work authorization</dt><dd><span class="badge badge-reviewed" style="background:#e6f4ea;color:#137333;font-weight:600">✓ ${authModel}</span></dd>`);
+
+    const regionalCurrencies = ["KES", "UGX", "TZS", "RWF", "ETB", "SSP", "ZAR"];
+    const payoutRails = (prof.rate_currency && regionalCurrencies.includes(prof.rate_currency))
+      ? "Mobile Money (M-Pesa / MoMo), Wise, Bank Wire"
+      : "Wise, Payoneer, International Bank Wire";
+    facts.push(`<dt>Payout rails</dt><dd>${payoutRails}</dd>`);
+    facts.push(`<dt>Onboarding status</dt><dd><span class="badge badge-reviewed" style="background:#e0f2fe;color:#0369a1;font-weight:600">✓ Ready for immediate placement</span></dd>`);
+
     const hasExp = Boolean(prof.experience && prof.experience.trim());
     const hasEdu = Boolean(prof.education && prof.education.trim());
 

@@ -85,6 +85,9 @@ function render(pp, priv) {
       <section class="card">
         <div class="row between"><h2 style="margin:0">Experience & availability</h2>${badge("self")}</div>
         <p class="small muted">Details you write yourself are always labelled <em>Self-reported</em>. Employers see these publicly to understand your background and availability.</p>
+        <div class="alert alert-info" style="margin:.75rem 0 1rem;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534">
+          <strong>✓ Compliance & Onboarding Readiness:</strong> Your profile automatically highlights remote contracting eligibility and standard digital payout rails (Wise, Bank Transfer, Mobile Money) so employers can contract and onboard you without legal friction.
+        </div>
         <div class="field"><label for="availability">Availability</label>
           <select id="availability">
             <option value="">Not specified</option>
