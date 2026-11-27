@@ -1,18 +1,19 @@
 # 06 · Database Schema
 
-Authoritative SQL: `supabase/migrations/001–006`. Postgres on Supabase; Row Level Security enabled on every table.
+Authoritative SQL: `supabase/migrations/001–009`. Postgres on Supabase; Row Level Security enabled on every table.
 
 ## Tables
 | Table | Purpose | Key columns |
 |---|---|---|
-| `profiles` | One per auth user | `id → auth.users`, `role` (professional/reviewer/employer), `full_name`, `organisation` |
-| `professional_profiles` | Public-facing profile | `user_id` PK, `slug` unique, `display_name`, `headline`, `bio`, `location`, `skills[]`, `portfolio_url`, `contact_link`, `availability`, `work_preference`, `experience_years`, `experience`, `education`, `languages[]`, `expected_rate`, `rate_currency`, `rate_period`, `is_public` |
+| `profiles` | One per auth user | `id → auth.users`, `role` (professional/reviewer/employer), `full_name`, `organisation`, `avatar_url` |
+| `professional_profiles` | Public-facing profile | `user_id` PK, `slug` unique, `display_name`, `headline`, `bio`, `location`, `skills[]`, `portfolio_url`, `contact_link`, `linkedin_url`, `avatar_url`, `availability`, `work_preference`, `experience_years`, `experience`, `education`, `languages[]`, `expected_rate`, `rate_currency`, `rate_period`, `is_public` |
 | `profile_private` | Owner-only details | `user_id` PK, `phone`, `notes` |
 | `projects` | Portfolio items | `user_id`, `title`, `description`, `project_url`, `skills[]`, `is_public` |
 | `assessments` | Task catalogue (admin-managed) | `title`, `skill_area`, `summary`, `instructions`, `est_hours`, `is_active` |
 | `submissions` | Project review request **or** assessment response | `kind`, `project_id` / `assessment_id` (exactly one), `response_text`, `link_url`, `share_publicly`, `status` (pending/reviewed) |
 | `evidence_files` | File metadata (bytes live in Storage) | `project_id` xor `submission_id`, `storage_path` unique, `file_name`, `mime_type`, `size_bytes` ≤ 5 MB |
 | `reviews` | Rubric review | `submission_id` unique, `reviewer_id`, `reviewer_name`, 4 × score 1–4, `overall`, `feedback` 20–3000, `reviewed_at` |
+| `performance_ratings` | Client & peer performance reviews | `id` PK, `rater_id → profiles`, `target_id → profiles`, `rating` (1–5), `review_title`, `review_text`, `created_at` |
 
 ## Relationships
 ```
@@ -43,7 +44,8 @@ assessments 1─* submissions
 `current_user_role()`, `is_reviewer()`, `profile_is_public(uid)`, `submission_owner(id)`, `project_owner(id)`, `submission_is_public(id)`, `evidence_is_public(path)`.
 
 ## Storage
-Bucket `evidence`, **private**, 5 MB limit, MIME allow-list (pdf, png, jpeg, webp, txt, zip). Path convention `<user_id>/<random>-<filename>`.
+- Bucket `evidence`, **private**, 5 MB limit, MIME allow-list (pdf, png, jpeg, webp, txt, zip). Path convention `<user_id>/<random>-<filename>`.
+- Bucket `avatars`, **public**, 5 MB limit, MIME allow-list (png, jpeg, webp, gif). Path convention `<user_id>/avatar-<timestamp>.<ext>`.
 
 ## Seed data
 Four assessment briefs (no users, no scores): Responsive landing page (Web development), UI design: onboarding flow (UI/UX design), Data cleaning and summary (Data analysis), Professional client email and plan (Remote work readiness).

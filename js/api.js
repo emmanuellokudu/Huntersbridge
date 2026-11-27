@@ -40,10 +40,11 @@ export async function saveProfessionalProfile(uid, fields) {
     return unwrap(await supabase.from("professional_profiles")
       .upsert({ user_id: uid, ...fields }, { onConflict: "user_id" }).select().single());
   } catch (err) {
-    if (err && err.message && err.message.includes("linkedin_url")) {
+    if (err && err.message && (err.message.includes("linkedin_url") || err.message.includes("avatar_url"))) {
       const fallback = { ...fields };
       if (!fallback.contact_link && fallback.linkedin_url) fallback.contact_link = fallback.linkedin_url;
       delete fallback.linkedin_url;
+      delete fallback.avatar_url;
       return unwrap(await supabase.from("professional_profiles")
         .upsert({ user_id: uid, ...fallback }, { onConflict: "user_id" }).select().single());
     }
@@ -202,17 +203,32 @@ export async function submitReview(reviewerId, submissionId, form) {
 
 // ---------- Public / employer ----------
 export async function listPublicProfiles(search = "") {
+  let selectCols = "slug, display_name, headline, location, skills, availability, avatar_url, user_id";
   let q = supabase.from("professional_profiles")
-    .select("slug, display_name, headline, location, skills, availability").eq("is_public", true)
+    .select(selectCols).eq("is_public", true)
     .order("updated_at", { ascending: false }).limit(60);
   const term = search.trim().replace(/[%,()]/g, " ");
   if (term) q = q.or(`display_name.ilike.%${term}%,headline.ilike.%${term}%,location.ilike.%${term}%`);
-  let rows = unwrap(await q);
+  let res = await q;
+  if (res.error && res.error.message && res.error.message.includes("avatar_url")) {
+    selectCols = "slug, display_name, headline, location, skills, availability, user_id";
+    let fallbackQ = supabase.from("professional_profiles")
+      .select(selectCols).eq("is_public", true)
+      .order("updated_at", { ascending: false }).limit(60);
+    if (term) fallbackQ = fallbackQ.or(`display_name.ilike.%${term}%,headline.ilike.%${term}%,location.ilike.%${term}%`);
+    res = await fallbackQ;
+  }
+  let rows = unwrap(res);
   if (term) { // also match skills client-side (text[] has no ilike)
     const lower = term.toLowerCase();
-    const bySkill = unwrap(await supabase.from("professional_profiles")
-      .select("slug, display_name, headline, location, skills, availability").eq("is_public", true).limit(200))
-      .filter((p) => p.skills.some((s) => s.toLowerCase().includes(lower)));
+    let bySkillQ = supabase.from("professional_profiles")
+      .select(selectCols).eq("is_public", true).limit(200);
+    let sRes = await bySkillQ;
+    if (sRes.error && sRes.error.message && sRes.error.message.includes("avatar_url")) {
+      sRes = await supabase.from("professional_profiles")
+        .select("slug, display_name, headline, location, skills, availability, user_id").eq("is_public", true).limit(200);
+    }
+    const bySkill = unwrap(sRes).filter((p) => p.skills.some((s) => s.toLowerCase().includes(lower)));
     const seen = new Set(rows.map((r) => r.slug));
     rows = rows.concat(bySkill.filter((p) => !seen.has(p.slug)));
   }
@@ -236,4 +252,100 @@ export async function getPublicProfile(slug) {
   const files = fileFilters.length ? unwrap(await supabase.from("evidence_files").select("*").or(fileFilters.join(","))) : [];
   await attachSignedUrls(files);
   return { profile: pp, projects, submissions: subs, reviews, files };
+}
+
+// ---------- Avatars & Performance Ratings ----------
+export async function uploadAvatar(uid, file) {
+  if (!file) throw new Error("No image file provided.");
+  if (!/^image\/(png|jpe?g|webp|gif)/i.test(file.type)) {
+    throw new Error("Please select an image file (PNG, JPG, or WebP).");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Profile picture must be under 5 MB.");
+  }
+
+  const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = `${uid}/avatar-${Date.now()}.${ext}`;
+
+  // Attempt storage bucket upload
+  try {
+    const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: true });
+    if (!up.error) {
+      const pub = supabase.storage.from("avatars").getPublicUrl(path);
+      if (pub?.data?.publicUrl) return pub.data.publicUrl;
+    }
+  } catch (e) {
+    console.warn("Storage upload fallback:", e);
+  }
+
+  // Graceful fallback: data URL
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function listPerformanceRatings(targetId) {
+  if (!targetId) return [];
+  try {
+    const { data, error } = await supabase
+      .from("performance_ratings")
+      .select("id, rater_id, target_id, rating, review_title, review_text, created_at, profiles:rater_id (full_name, organisation, role, avatar_url)")
+      .eq("target_id", targetId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.warn("Could not list ratings:", error.message);
+      return [];
+    }
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function listAllPerformanceRatings() {
+  try {
+    const { data, error } = await supabase
+      .from("performance_ratings")
+      .select("target_id, rating");
+    if (error) return [];
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function submitPerformanceRating({ targetId, rating, reviewTitle = null, reviewText = null }) {
+  const user = (await supabase.auth.getUser())?.data?.user;
+  if (!user) throw new Error("Please log in to submit a rating.");
+  if (user.id === targetId) throw new Error("You cannot rate your own profile.");
+
+  const payload = {
+    rater_id: user.id,
+    target_id: targetId,
+    rating: Number(rating),
+    review_title: reviewTitle?.trim() || null,
+    review_text: reviewText?.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { data, error } = await supabase
+    .from("performance_ratings")
+    .upsert(payload, { onConflict: "rater_id, target_id" })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export function computeAverageRating(ratings = []) {
+  if (!ratings || !ratings.length) return { average: null, count: 0, isTop: false };
+  const sum = ratings.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+  const average = sum / ratings.length;
+  const isTop = average >= 4.5 && ratings.length >= 1;
+  return { average, count: ratings.length, isTop };
 }

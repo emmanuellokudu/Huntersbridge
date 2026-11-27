@@ -1,7 +1,7 @@
 // Professional: create/update public profile + private details.
 import { requireAuth } from "../auth.js";
-import { getProfessionalProfile, saveProfessionalProfile, getPrivateDetails, savePrivateDetails, updateAccountName } from "../api.js";
-import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl, isEmailAddress, verifyEmailAddress, AVAILABILITY, WORK_PREF, RATE_PERIOD, CURRENCIES } from "../ui.js";
+import { getProfessionalProfile, saveProfessionalProfile, getPrivateDetails, savePrivateDetails, updateAccountName, uploadAvatar } from "../api.js";
+import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl, isEmailAddress, verifyEmailAddress, renderAvatar, AVAILABILITY, WORK_PREF, RATE_PERIOD, CURRENCIES } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -40,6 +40,23 @@ function render(pp, priv) {
       <section class="card">
         <h2>Public profile ${badge("self")}</h2>
         <p class="small muted">Details you write yourself are always labelled <em>Self-reported</em> until a reviewer evaluates your work.</p>
+        <div class="field">
+          <label>Profile picture (optional)</label>
+          <div class="avatar-picker-wrap">
+            <div id="avatar-preview-box">
+              ${renderAvatar(pp || { display_name: me.full_name }, { size: "large" })}
+            </div>
+            <div class="avatar-upload-btns">
+              <input id="avatar_file" type="file" accept="image/png, image/jpeg, image/webp, image/gif" style="display:none">
+              <input id="avatar_url" type="hidden" value="${esc(pp?.avatar_url || "")}">
+              <div class="row" style="gap:.5rem">
+                <button class="btn btn-secondary btn-sm" id="btn-choose-avatar" type="button">Upload photo</button>
+                <button class="btn btn-secondary btn-sm" id="btn-remove-avatar" type="button" ${pp?.avatar_url ? "" : 'style="display:none"'}>Remove</button>
+              </div>
+              <div class="hint">JPG, PNG, or WebP. Max 5 MB.</div>
+            </div>
+          </div>
+        </div>
         <div class="field"><label for="display_name">Display name</label>
           <input id="display_name" type="text" maxlength="120" required value="${esc(pp?.display_name || me.full_name)}"></div>
         <div class="field"><label for="slug">Profile address</label>
@@ -121,6 +138,38 @@ function render(pp, priv) {
     </form>
   </div>`;
   renderShare(pp);
+
+  // Avatar picker events
+  const fileInput = $("#avatar_file");
+  const urlInput = $("#avatar_url");
+  const previewBox = $("#avatar-preview-box");
+  const removeBtn = $("#btn-remove-avatar");
+  $("#btn-choose-avatar").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files?.[0];
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      toast("Please choose an image file (PNG, JPG, or WebP).", "error");
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      toast("Image must be smaller than 5 MB.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      previewBox.innerHTML = `<img src="${esc(ev.target.result)}" alt="Preview" class="avatar avatar-img avatar-lg">`;
+      removeBtn.style.display = "";
+    };
+    reader.readAsDataURL(f);
+  });
+  removeBtn.addEventListener("click", () => {
+    fileInput.value = "";
+    urlInput.value = "";
+    previewBox.innerHTML = renderAvatar({ display_name: $("#display_name").value || me.full_name }, { size: "large" });
+    removeBtn.style.display = "none";
+  });
+
   $("#form").addEventListener("submit", (e) => onSave(e, pp));
 }
 
@@ -192,8 +241,19 @@ async function onSave(e, existing) {
     problems.push("Please list at most 10 languages.");
   }
 
+  let avatarUrl = v("avatar_url") || null;
+  const avatarFile = $("#avatar_file")?.files?.[0];
+  if (avatarFile) {
+    try {
+      avatarUrl = await uploadAvatar(me.id, avatarFile);
+    } catch (err) {
+      problems.push(`Avatar upload: ${err.message}`);
+    }
+  }
+
   const fields = {
     display_name: v("display_name"), slug: slugify(v("slug")), headline: v("headline") || null, bio: v("bio") || null,
+    avatar_url: avatarUrl,
     location: v("location") || null, skills: parseSkills(v("skills")),
     portfolio_url: v("portfolio_url") || null,
     contact_link: verifiedContact || (verifiedLinkedIn ? verifiedLinkedIn : null),

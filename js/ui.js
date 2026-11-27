@@ -359,4 +359,38 @@ export function formatRate(p) {
   }
 }
 
+export function renderAvatar(userOrProfile, { size = "normal", className = "" } = {}) {
+  const name = userOrProfile?.display_name || userOrProfile?.full_name || "User";
+  const initial = (name.trim().charAt(0) || "U").toUpperCase();
+  const url = userOrProfile?.avatar_url;
+  const sizeClass = size === "small" ? "avatar-sm" : size === "large" ? "avatar-lg" : "";
+  const extra = [sizeClass, className].filter(Boolean).join(" ");
+  if (url) {
+    return `<img src="${esc(url)}" alt="${esc(name)}" class="avatar avatar-img ${extra}" loading="lazy" onerror="this.onerror=null;this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar ${extra}',innerText:'${esc(initial)}'}))">`;
+  }
+  return `<div class="avatar ${extra}" aria-hidden="true">${esc(initial)}</div>`;
+}
+
+export function renderStarRating(average, count = null, { showCount = true, className = "", isTop = false } = {}) {
+  if (average === null || average === undefined || isNaN(average) || count === 0) {
+    return `<span class="rating-stars rating-empty ${className}" title="No performance ratings yet"><span class="stars-gold" aria-hidden="true">☆☆☆☆☆</span> <span class="small muted">New</span></span>`;
+  }
+  const score = Math.max(1, Math.min(5, Number(average)));
+  const rounded = Math.round(score * 10) / 10;
+  const fullStars = Math.floor(score);
+  const hasHalf = (score - fullStars) >= 0.3 && (score - fullStars) <= 0.7;
+  const extraFull = (score - fullStars) > 0.7 ? 1 : 0;
+  const actualFull = fullStars + extraFull;
+  const emptyStars = Math.max(0, 5 - actualFull - (hasHalf ? 1 : 0));
+  const starsStr = "★".repeat(actualFull) + (hasHalf ? "½" : "") + "☆".repeat(emptyStars);
+  const topBadge = (isTop || (score >= 4.5 && count >= 1)) ? `<span class="badge badge-top-performer" title="Top performer rating">★ Top Performer</span>` : "";
+
+  return `<span class="rating-stars ${className}" title="${rounded} out of 5 stars based on ${count || 1} rating${count === 1 ? '' : 's'}">
+    <span class="stars-gold" aria-hidden="true">${starsStr}</span>
+    <span class="rating-number font-semibold">${rounded.toFixed(1)}</span>
+    ${showCount && count !== null ? `<span class="rating-count muted small">(${count})</span>` : ""}
+    ${topBadge}
+  </span>`;
+}
+
 

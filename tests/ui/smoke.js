@@ -60,11 +60,18 @@ const srv = http.createServer((q, r) => {
   check(/Available now/.test(t) && /\$25\.00 per hour/.test(t) && /English, Swahili/.test(t) && /4 years building responsive web apps/.test(t) && /BSc Computer Science/.test(t), 'public profile shows availability, "$25.00 per hour", languages, experience and education, with the Self-reported label');
   check(await pg.locator(".btn-linkedin").isVisible() && /Verified/.test(await pg.locator(".btn-linkedin").innerText()), "public profile renders verified accessible LinkedIn link");
   check(await pg.locator(".btn-email").isVisible() && /Verified/.test(await pg.locator(".btn-email").innerText()) && await pg.locator(".icon-email").isVisible(), "public profile renders verified accessible email button with icon");
+  check(await pg.locator(".avatar-img").first().isVisible(), "public profile renders avatar image");
+  check(await pg.locator(".stars-gold").first().isVisible() && await pg.locator(".badge-top-performer").first().isVisible(), "public profile renders star rating and Top Performer badge");
+  await pg.click("#btn-open-rate");
+  check(await pg.locator("#rate-dlg[open]").isVisible(), "Rate professional button opens rating dialog");
+  await pg.click("#btn-close-rate");
   check(!(await pg.locator("text=Private notes").count()), "public profile contains no private-details section");
   ({ pg } = await open(ctx, "profile.html?u=nobody", { role: "employer" }));
   check(/not found|not public/i.test(await pg.locator("main").innerText()), "unknown/private slug shows 'Profile not found'");
   ({ pg } = await open(ctx, "browse.html", { guest: true }));
   check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
+  check(await pg.locator("article.card .avatar").first().isVisible(), "browse cards render avatars");
+  check(await pg.locator("article.card .stars-gold").first().isVisible(), "browse cards render performance star ratings");
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
   await pg.click('a:has-text("View profile")');
@@ -91,6 +98,7 @@ const srv = http.createServer((q, r) => {
   check(true, "assessment form reloads and closes dialog cleanly on valid submit");
   ({ pg } = await open(ctx, "profile-edit.html"));
   check(await pg.locator("#availability").isVisible() && await pg.locator("#work_preference").isVisible() && await pg.locator("#experience_years").isVisible() && await pg.locator("#expected_rate").isVisible(), "the profile form has the new fields");
+  check(await pg.locator("#btn-choose-avatar").isVisible(), "profile form has avatar upload button");
   check((await pg.locator("#contact_link").inputValue()) === "test@example.com", "profile-edit displays clean email without mailto: prefix");
   await pg.fill("#contact_link", "invalid-email-format"); await pg.click("#form button[type=submit]");
   check(/valid email address/i.test(await pg.locator("#msg").innerText()), "profile form rejects invalid email format");

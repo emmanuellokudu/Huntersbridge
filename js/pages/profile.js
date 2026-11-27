@@ -1,7 +1,7 @@
 // Public professional profile (shareable: profile.html?u=<slug>). Visible to anyone when is_public.
 import { initPublicChrome } from "../auth.js";
-import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, getEmailInfo, AVAILABILITY, WORK_PREF, formatRate, backendNotice, renderChrome } from "../ui.js";
+import { getPublicProfile, openEvidence, listPerformanceRatings, submitPerformanceRating, computeAverageRating } from "../api.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, getEmailInfo, renderAvatar, renderStarRating, AVAILABILITY, WORK_PREF, formatRate, backendNotice, renderChrome } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
@@ -15,10 +15,16 @@ else {
 
 async function load() {
   app.innerHTML = loadingHtml();
-  let data;
-  try { data = await getPublicProfile(slug); } catch (e) { app.innerHTML = `<div class="alert alert-error" role="alert">${esc(friendlyError(e))}</div>`; return; }
+  let data, ratings = [];
+  try {
+    data = await getPublicProfile(slug);
+    if (data?.profile?.user_id) {
+      ratings = await listPerformanceRatings(data.profile.user_id);
+    }
+  } catch (e) { app.innerHTML = `<div class="alert alert-error" role="alert">${esc(friendlyError(e))}</div>`; return; }
   if (!data) { app.innerHTML = emptyHtml("Profile not found", "This profile doesn't exist or is not public.", `<a class="btn btn-primary" href="${pageHref("browse.html")}">Browse talent</a>`); return; }
   const { profile: p, projects, submissions, reviews, files } = data;
+  const ratingSummary = computeAverageRating(ratings);
   document.title = `${p.display_name} · TalentBridge`;
   const reviewFor = (sid) => reviews.find((r) => r.submission_id === sid);
   const filesFor = (pred) => files.filter(pred);
@@ -84,8 +90,13 @@ async function load() {
   };
 
   app.innerHTML = `<div class="stack">
-    <section class="card"><div class="row" style="align-items:flex-start"><div class="avatar" aria-hidden="true">${esc(p.display_name.charAt(0).toUpperCase())}</div>
-      <div><h1 style="margin:0">${esc(p.display_name)}</h1>
+    <section class="card"><div class="row" style="align-items:flex-start">
+      ${renderAvatar(p, { size: "large" })}
+      <div style="flex:1;min-width:0">
+        <div class="row between" style="align-items:flex-start">
+          <h1 style="margin:0">${esc(p.display_name)}</h1>
+          ${renderStarRating(ratingSummary.average, ratingSummary.count, { isTop: ratingSummary.isTop })}
+        </div>
         ${p.headline ? `<p style="margin:.25rem 0">${esc(p.headline)}</p>` : ""}
         ${p.location ? `<p class="small muted" style="margin:0">📍 ${esc(p.location)}</p>` : ""}</div></div>
       <div class="section-label" style="margin-top:1rem"><strong>About & skills</strong> ${badge("self")}</div>
@@ -120,6 +131,40 @@ async function load() {
         <button class="btn btn-secondary btn-sm" id="copy" type="button" aria-label="Copy profile link to clipboard">Copy profile link</button></div>
     </section>
     ${workDetails(p)}
+    <section class="card" aria-label="Performance ratings">
+      <div class="row between">
+        <div>
+          <h2 style="margin:0">Performance & client ratings</h2>
+          <p class="small muted" style="margin:.25rem 0 0">Ratings from employers and collaborating clients to highlight best performance.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btn-open-rate" type="button">★ Rate professional</button>
+      </div>
+      <div style="margin:1rem 0 .5rem">
+        ${renderStarRating(ratingSummary.average, ratingSummary.count, { isTop: ratingSummary.isTop })}
+      </div>
+      ${ratings.length ? `<div class="stack" style="margin-top:1rem">
+        ${ratings.map((r) => `
+          <div class="rating-card">
+            <div class="rating-header">
+              <div class="row" style="gap:.5rem">
+                ${renderAvatar(r.profiles, { size: "small" })}
+                <div>
+                  <strong>${esc(r.profiles?.full_name || "Client")}</strong>
+                  ${r.profiles?.organisation ? `<span class="small muted"> · ${esc(r.profiles.organisation)}</span>` : ""}
+                  ${r.profiles?.role ? `<span class="small muted"> (${esc(r.profiles.role)})</span>` : ""}
+                </div>
+              </div>
+              <div class="row" style="gap:.5rem">
+                <span class="stars-gold">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>
+                <span class="small muted">${fmtDate(r.created_at)}</span>
+              </div>
+            </div>
+            ${r.review_title ? `<h4 style="margin:.3rem 0 .2rem">${esc(r.review_title)}</h4>` : ""}
+            ${r.review_text ? `<p class="small" style="margin:0;white-space:pre-wrap">${esc(r.review_text)}</p>` : ""}
+          </div>
+        `).join("")}
+      </div>` : `<p class="small muted" style="margin-top:.75rem">No client ratings submitted yet. Be the first to leave a review!</p>`}
+    </section>
     <div class="alert alert-info"><strong>How to read this page:</strong> ${badge("self")} items are written by the professional. ${badge("reviewed")} items have been scored by a TalentBridge reviewer against a rubric. Reviews are not official certifications.</div>
     <h2>Reviewed evidence</h2>
     ${reviewedProjects.length || assessments.length ? `<div class="stack">
@@ -134,6 +179,38 @@ async function load() {
       }).join("")}</div>`
       : emptyHtml("No reviewed evidence yet", "This professional has not published any reviewed work.")}
     ${unreviewedProjects.length ? `<h2>Other projects ${badge("self")}</h2><div class="stack">${unreviewedProjects.map((x) => projectCard(x, null)).join("")}</div>` : ""}
+
+    <dialog id="rate-dlg">
+      <div class="dialog-body">
+        <div class="row between">
+          <h2 style="margin:0">Rate ${esc(p.display_name)}</h2>
+          <button class="btn btn-secondary btn-sm" id="btn-close-rate" type="button">✕</button>
+        </div>
+        <p class="small muted">Leave a rating to distinguish top performance and highlight quality collaboration.</p>
+        <div id="rate-msg"></div>
+        <form id="rate-form" class="stack">
+          <div class="field">
+            <label>Rating</label>
+            <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Star rating">
+              ${[1, 2, 3, 4, 5].map((s) => `<button type="button" data-star="${s}" class="${s <= 5 ? "active" : ""}" aria-label="${s} star${s === 1 ? "" : "s"}">★</button>`).join("")}
+            </div>
+            <input type="hidden" id="rate-stars-input" value="5">
+          </div>
+          <div class="field">
+            <label for="rate-title">Title (optional)</label>
+            <input id="rate-title" type="text" maxlength="120" placeholder="e.g. Excellent front-end delivery and communication">
+          </div>
+          <div class="field">
+            <label for="rate-text">Feedback / Review (optional)</label>
+            <textarea id="rate-text" maxlength="1500" placeholder="Describe the quality of work, speed, and professionalism."></textarea>
+          </div>
+          <div class="row" style="justify-content:flex-end;gap:.5rem">
+            <button class="btn btn-secondary" type="button" id="btn-cancel-rate">Cancel</button>
+            <button class="btn btn-primary" type="submit">Submit rating</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
   </div>`;
   $("#copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); toast("Link copied."); } catch { window.prompt("Copy this link:", location.href); }
@@ -141,4 +218,55 @@ async function load() {
   $$("[data-file]").forEach((b) => b.addEventListener("click", async () => {
     try { await openEvidence(files.find((f) => f.id === b.dataset.file)); } catch (e) { toast(friendlyError(e), "error"); }
   }));
+
+  // Rate dialog wiring
+  const rateDlg = $("#rate-dlg");
+  $("#btn-open-rate")?.addEventListener("click", () => {
+    $("#rate-msg").innerHTML = "";
+    rateDlg.showModal();
+  });
+  $("#btn-close-rate")?.addEventListener("click", () => rateDlg.close());
+  $("#btn-cancel-rate")?.addEventListener("click", () => rateDlg.close());
+
+  // Interactive star picker
+  let selectedStars = 5;
+  const updateStars = (count) => {
+    $$("#star-picker button").forEach((btn) => {
+      const s = Number(btn.dataset.star);
+      btn.classList.toggle("active", s <= count);
+    });
+    $("#rate-stars-input").value = count;
+  };
+  $$("#star-picker button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedStars = Number(btn.dataset.star);
+      updateStars(selectedStars);
+    });
+    btn.addEventListener("mouseenter", () => updateStars(Number(btn.dataset.star)));
+  });
+  $("#star-picker")?.addEventListener("mouseleave", () => updateStars(selectedStars));
+
+  // Submit rating
+  $("#rate-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const rateMsg = $("#rate-msg");
+    const subBtn = e.submitter;
+    rateMsg.innerHTML = "";
+    try {
+      subBtn.disabled = true;
+      await submitPerformanceRating({
+        targetId: p.user_id,
+        rating: selectedStars,
+        reviewTitle: $("#rate-title").value,
+        reviewText: $("#rate-text").value,
+      });
+      rateDlg.close();
+      toast("Thank you! Rating submitted.");
+      load();
+    } catch (err) {
+      rateMsg.innerHTML = `<div class="alert alert-error" role="alert">${esc(friendlyError(err))}</div>`;
+    } finally {
+      if (subBtn) subBtn.disabled = false;
+    }
+  });
 }

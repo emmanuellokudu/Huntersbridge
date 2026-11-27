@@ -20,7 +20,7 @@ css/styles.css                            design tokens + components (mobile-fir
 js/config.js                              Supabase URL + anon key (public values only)
 js/supabase.js, auth.js, api.js, ui.js    client, session/guards, data layer, shared UI helpers
 js/pages/*.js                             one module per page
-supabase/migrations/001–006_*.sql         schema, RLS, storage bucket + policies, assessment seed, public catalogue, work details & rate constraint
+supabase/migrations/001–009_*.sql         schema, RLS, storage buckets, assessment seed, public catalogue, work details, avatar & performance ratings
 supabase/admin/grant_reviewer.sql         how to promote a user to reviewer
 supabase/tests/                           RLS test suite (local Postgres) + run.sh
 tests/ui/                                 headless smoke test + fake backend (test-only)
@@ -45,7 +45,7 @@ vercel.json, .env.example, package.json
 | Loading, empty, success (toast) and error states; keyboard focus styles, skip link, reduced-motion | ✅ |
 
 ## Setup (local)
-1. Create a Supabase project. In **SQL Editor** run, in order, every file in `supabase/migrations/` (001 → 006).
+1. Create a Supabase project. In **SQL Editor** run, in order, every file in `supabase/migrations/` (001 → 009).
 2. **Authentication → Providers → Email:** for a quick demo turn off "Confirm email" (otherwise users must click the emailed link before logging in).
 3. Copy the project URL and **anon** key (Project Settings → API) into your shell, then generate config and serve:
    ```bash
