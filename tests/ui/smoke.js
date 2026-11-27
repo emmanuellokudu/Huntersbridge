@@ -72,6 +72,14 @@ const srv = http.createServer((q, r) => {
   check(/Test User/.test(await pg.locator("main").innerText()), "browse lists public profiles");
   check(await pg.locator("article.card .avatar").first().isVisible(), "browse cards render avatars");
   check(await pg.locator("article.card .stars-gold").first().isVisible(), "browse cards render performance star ratings");
+  await pg.fill("#q", "HTML");
+  await pg.click("#search button[type=submit]");
+  check(/Test User/.test(await pg.locator("#results").innerText()), "browse search filters by skill");
+  await pg.fill("#q", "nonexistentquery123");
+  await pg.click("#search button[type=submit]");
+  check(/No matches found/.test(await pg.locator("#results").innerText()), "browse search shows empty message on no match");
+  await pg.click("#btn-reset-search");
+  check(/Test User/.test(await pg.locator("#results").innerText()), "clear search resets results");
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
   await pg.click('a:has-text("View profile")');

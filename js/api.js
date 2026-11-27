@@ -203,36 +203,44 @@ export async function submitReview(reviewerId, submissionId, form) {
 
 // ---------- Public / employer ----------
 export async function listPublicProfiles(search = "") {
-  let selectCols = "slug, display_name, headline, location, skills, availability, avatar_url, user_id";
+  let selectCols = "slug, display_name, headline, location, skills, availability, avatar_url, user_id, bio, experience, education, work_preference, languages";
   let q = supabase.from("professional_profiles")
     .select(selectCols).eq("is_public", true)
-    .order("updated_at", { ascending: false }).limit(60);
-  const term = search.trim().replace(/[%,()]/g, " ");
-  if (term) q = q.or(`display_name.ilike.%${term}%,headline.ilike.%${term}%,location.ilike.%${term}%`);
+    .order("updated_at", { ascending: false }).limit(200);
   let res = await q;
   if (res.error && res.error.message && res.error.message.includes("avatar_url")) {
-    selectCols = "slug, display_name, headline, location, skills, availability, user_id";
+    selectCols = "slug, display_name, headline, location, skills, availability, user_id, bio, experience, education, work_preference, languages";
     let fallbackQ = supabase.from("professional_profiles")
       .select(selectCols).eq("is_public", true)
-      .order("updated_at", { ascending: false }).limit(60);
-    if (term) fallbackQ = fallbackQ.or(`display_name.ilike.%${term}%,headline.ilike.%${term}%,location.ilike.%${term}%`);
+      .order("updated_at", { ascending: false }).limit(200);
     res = await fallbackQ;
+    if (res.error && res.error.message && (res.error.message.includes("work_preference") || res.error.message.includes("languages"))) {
+      res = await supabase.from("professional_profiles")
+        .select("slug, display_name, headline, location, skills, availability, user_id, bio").eq("is_public", true)
+        .order("updated_at", { ascending: false }).limit(200);
+    }
   }
   let rows = unwrap(res);
-  if (term) { // also match skills client-side (text[] has no ilike)
-    const lower = term.toLowerCase();
-    let bySkillQ = supabase.from("professional_profiles")
-      .select(selectCols).eq("is_public", true).limit(200);
-    let sRes = await bySkillQ;
-    if (sRes.error && sRes.error.message && sRes.error.message.includes("avatar_url")) {
-      sRes = await supabase.from("professional_profiles")
-        .select("slug, display_name, headline, location, skills, availability, user_id").eq("is_public", true).limit(200);
-    }
-    const bySkill = unwrap(sRes).filter((p) => p.skills.some((s) => s.toLowerCase().includes(lower)));
-    const seen = new Set(rows.map((r) => r.slug));
-    rows = rows.concat(bySkill.filter((p) => !seen.has(p.slug)));
+  const clean = (search || "").trim();
+  if (clean) {
+    const words = clean.toLowerCase().split(/\s+/).filter(Boolean);
+    rows = rows.filter((p) => {
+      const text = [
+        p.display_name,
+        p.headline,
+        p.location,
+        p.bio,
+        p.experience,
+        p.education,
+        p.availability,
+        p.work_preference,
+        ...(Array.isArray(p.skills) ? p.skills : []),
+        ...(Array.isArray(p.languages) ? p.languages : []),
+      ].filter(Boolean).join(" ").toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
   }
-  return rows;
+  return rows.slice(0, 60);
 }
 
 export async function getPublicProfile(slug) {
