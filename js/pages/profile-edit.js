@@ -1,7 +1,7 @@
 // Professional: create/update public profile + private details.
 import { requireAuth } from "../auth.js";
 import { getProfessionalProfile, saveProfessionalProfile, getPrivateDetails, savePrivateDetails, updateAccountName } from "../api.js";
-import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl, AVAILABILITY, WORK_PREF, RATE_PERIOD, CURRENCIES } from "../ui.js";
+import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl, isEmailAddress, verifyEmailAddress, AVAILABILITY, WORK_PREF, RATE_PERIOD, CURRENCIES } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -18,6 +18,12 @@ async function init() {
 
 function publicUrl(slug) {
   return new URL(pageHref(`profile.html?u=${encodeURIComponent(slug)}`), location.href).href;
+}
+
+function getContactDisplayValue(link) {
+  if (!link || isLinkedInUrl(link)) return "";
+  if (link.toLowerCase().startsWith("mailto:")) return link.slice(7).trim();
+  return link;
 }
 
 function render(pp, priv) {
@@ -53,9 +59,9 @@ function render(pp, priv) {
           <div class="hint" id="linkedin-hint">Displayed with a verified badge and accessible link on your profile. Format: <code>https://linkedin.com/in/your-name</code></div></div>
         <div class="field"><label for="portfolio_url">External portfolio link</label>
           <input id="portfolio_url" type="url" placeholder="https://" value="${esc(isLinkedInUrl(pp?.portfolio_url) ? "" : (pp?.portfolio_url || ""))}"></div>
-        <div class="field"><label for="contact_link">Contact / email link (optional)</label>
-          <input id="contact_link" type="text" placeholder="mailto:you@example.com or phone/web link" value="${esc(isLinkedInUrl(pp?.contact_link) ? "" : (pp?.contact_link || ""))}">
-          <div class="hint">Shown publicly so employers can reach you directly.</div></div>
+        <div class="field"><label for="contact_link">Email / contact link (optional)</label>
+          <input id="contact_link" type="text" placeholder="you@example.com or website link" value="${esc(getContactDisplayValue(pp?.contact_link))}" aria-describedby="contact-hint">
+          <div class="hint" id="contact-hint">Shown publicly so employers can reach you. Enter your email address (e.g. <code>you@example.com</code>). You do not need to type “mailto:”.</div></div>
         <div class="field"><label class="check"><input id="is_public" type="checkbox" ${pp?.is_public ? "checked" : ""}>
           <span>Make my profile public<br><span class="hint">When off, nobody but you can see it. Projects need their own “public” switch as well.</span></span></label></div>
       </section>
@@ -144,6 +150,18 @@ async function onSave(e, existing) {
     else verifiedLinkedIn = res.url;
   }
   const rawContact = v("contact_link");
+  let verifiedContact = null;
+  if (rawContact) {
+    if (isEmailAddress(rawContact)) {
+      const emailRes = verifyEmailAddress(rawContact);
+      if (!emailRes.valid) problems.push(emailRes.reason);
+      else verifiedContact = emailRes.mailtoUrl;
+    } else if (isHttpUrl(rawContact)) {
+      verifiedContact = rawContact;
+    } else {
+      problems.push("Please enter a valid email address (e.g. you@example.com) or a website link starting with http:// or https://.");
+    }
+  }
 
   const rawExpYears = v("experience_years");
   let expYears = null;
@@ -178,7 +196,7 @@ async function onSave(e, existing) {
     display_name: v("display_name"), slug: slugify(v("slug")), headline: v("headline") || null, bio: v("bio") || null,
     location: v("location") || null, skills: parseSkills(v("skills")),
     portfolio_url: v("portfolio_url") || null,
-    contact_link: rawContact || (verifiedLinkedIn ? verifiedLinkedIn : null),
+    contact_link: verifiedContact || (verifiedLinkedIn ? verifiedLinkedIn : null),
     linkedin_url: verifiedLinkedIn,
     availability: v("availability") || null,
     work_preference: v("work_preference") || null,
@@ -194,8 +212,6 @@ async function onSave(e, existing) {
   if (!fields.display_name) problems.push("Enter a display name.");
   if (fields.slug.length < 3) problems.push("Profile address needs at least 3 letters or numbers.");
   if (fields.portfolio_url && !isHttpUrl(fields.portfolio_url)) problems.push("Portfolio link must start with http:// or https://.");
-  if (rawContact && !(isHttpUrl(rawContact) || /^mailto:\S+@\S+\.\S+$/i.test(rawContact)))
-    problems.push("Contact link must be a web link or a mailto: address.");
   if (fields.is_public && !fields.headline) problems.push("Add a headline before making your profile public.");
   if (problems.length) { msg.innerHTML = `<div class="alert alert-error" role="alert">${problems.map(esc).join("<br>")}</div>`; msg.scrollIntoView({ block: "center" }); return; }
   msg.innerHTML = "";

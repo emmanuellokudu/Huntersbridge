@@ -281,6 +281,39 @@ export function getLinkedInInfo(p) {
   return null;
 }
 
+export function isEmailAddress(str) {
+  if (!str || typeof str !== "string") return false;
+  const clean = str.trim().replace(/^mailto:/i, "");
+  return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/.test(clean);
+}
+
+export function normalizeEmailAddress(str) {
+  if (!str || typeof str !== "string") return "";
+  const clean = str.trim().replace(/^mailto:/i, "").toLowerCase();
+  return isEmailAddress(clean) ? clean : "";
+}
+
+export function verifyEmailAddress(str) {
+  if (!str || typeof str !== "string" || !str.trim()) {
+    return { valid: false, reason: "Email address cannot be empty." };
+  }
+  const clean = str.trim().replace(/^mailto:/i, "").toLowerCase();
+  if (!isEmailAddress(clean)) {
+    return { valid: false, reason: "Please enter a valid email address (e.g. you@example.com)." };
+  }
+  return { valid: true, email: clean, mailtoUrl: `mailto:${clean}` };
+}
+
+export function getEmailInfo(p) {
+  if (!p) return null;
+  const val = p.contact_link;
+  if (val && isEmailAddress(val)) {
+    const res = verifyEmailAddress(val);
+    if (res.valid) return res;
+  }
+  return null;
+}
+
 export function getProjectImage(proj, files = []) {
   const imgFile = (files || []).find(isImageFile);
   if (imgFile?.signedUrl) return { url: imgFile.signedUrl, alt: proj?.title || imgFile.file_name, file: imgFile };

@@ -1,7 +1,7 @@
 // Public professional profile (shareable: profile.html?u=<slug>). Visible to anyone when is_public.
 import { initPublicChrome } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, AVAILABILITY, WORK_PREF, formatRate, backendNotice, renderChrome } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, getEmailInfo, AVAILABILITY, WORK_PREF, formatRate, backendNotice, renderChrome } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
@@ -28,7 +28,8 @@ async function load() {
   const assessments = submissions.filter((s) => s.kind === "assessment");
   const portfolio = safeUrl(p.portfolio_url), contact = safeUrl(p.contact_link);
   const linkedin = getLinkedInInfo(p);
-  const otherContact = linkedin && contact === linkedin.url ? null : contact;
+  const emailInfo = getEmailInfo(p);
+  const otherContact = emailInfo || (linkedin && contact === linkedin.url) ? null : contact;
   const otherPortfolio = linkedin && portfolio === linkedin.url ? null : portfolio;
 
   const fileList = (list) => list.length ? `<ul class="file-list">${list.map((f) => `<li><span>${esc(f.file_name)}</span><button class="btn btn-secondary btn-sm" data-file="${f.id}" type="button">View evidence</button></li>`).join("")}</ul>` : "";
@@ -103,7 +104,18 @@ async function load() {
             <span class="sr-only">(opens in new tab)</span>
           </a>
         ` : ""}
-        ${otherContact ? `<a class="btn btn-primary btn-sm" href="${esc(otherContact)}" ${otherContact.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""}>${otherContact.startsWith("mailto:") ? "Email" : "Contact"}</a>` : ""}
+        ${emailInfo ? `
+          <a class="btn btn-email btn-sm" href="${esc(emailInfo.mailtoUrl)}"
+             aria-label="Send email to verified address ${esc(emailInfo.email)} (opens email client)"
+             title="Send email to ${esc(emailInfo.email)}">
+            <svg class="icon-email" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle;margin-right:.25rem">
+              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <span>Email</span>
+            <span class="badge badge-verified" aria-hidden="true">✓ Verified</span>
+          </a>
+        ` : ""}
+        ${otherContact ? `<a class="btn btn-primary btn-sm" href="${esc(otherContact)}" ${otherContact.startsWith("http") ? 'target="_blank" rel="noopener noreferrer"' : ""}>Contact</a>` : ""}
         ${otherPortfolio ? `<a class="btn btn-secondary btn-sm" href="${esc(otherPortfolio)}" target="_blank" rel="noopener noreferrer" aria-label="External portfolio of ${esc(p.display_name)} (opens in a new tab)">External portfolio <span class="sr-only">(opens in new tab)</span></a>` : ""}
         <button class="btn btn-secondary btn-sm" id="copy" type="button" aria-label="Copy profile link to clipboard">Copy profile link</button></div>
     </section>

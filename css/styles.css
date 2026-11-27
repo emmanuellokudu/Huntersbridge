@@ -173,6 +173,30 @@ legend { font-weight: 600; padding: 0 .4rem; font-size: .9rem; }
   outline: 3px solid #0a66c2;
   outline-offset: 2px;
 }
+
+/* Email button and verified badge */
+.btn-email {
+  background: var(--teal-700);
+  color: #ffffff;
+  border: 1px solid var(--teal-700);
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: .3rem .85rem;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.btn-email:hover {
+  background: var(--teal-600);
+  border-color: var(--teal-600);
+  color: #ffffff;
+}
+.btn-email:focus-visible {
+  outline: 3px solid var(--teal-600);
+  outline-offset: 2px;
+}
 .badge-verified {
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
