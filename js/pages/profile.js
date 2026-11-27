@@ -1,14 +1,14 @@
-// Professional profile details (profile.html?u=<slug>). Requires login; shows public content when is_public.
-import { requireAuth } from "../auth.js";
+// Public professional profile (shareable: profile.html?u=<slug>). Visible to anyone when is_public.
+import { initPublicChrome } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, AVAILABILITY, WORK_PREF, formatRate } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, AVAILABILITY, WORK_PREF, formatRate, backendNotice, renderChrome } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
 
-app.innerHTML = loadingHtml();
-const me = await requireAuth(null, app);
-if (me) {
+if (backendNotice(app)) renderChrome(null);
+else {
+  await initPublicChrome();
   if (!slug) app.innerHTML = emptyHtml("No profile specified", "Use a link like profile.html?u=name.", `<a class="btn btn-primary" href="${pageHref("browse.html")}">Browse talent</a>`);
   else load();
 }

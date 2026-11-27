@@ -67,11 +67,11 @@ const srv = http.createServer((q, r) => {
   check((await pg.locator("header nav a").allInnerTexts()).join(",").includes("Log in"), "guest nav shows Log in / Register");
   check(!/Mini-Hackathon|official credential/i.test(await pg.locator("#site-footer").innerText()), "public footer omits hackathon/credential line");
   await pg.click('a:has-text("View profile")');
-  await pg.waitForURL(/login\.html\?next=/);
-  check(/login\.html\?next=profile\.html/.test(pg.url()), "guest clicking View profile is redirected to login first");
+  await pg.waitForURL(/profile.*[?&]u=test-user/);
+  check(/Test User/.test(await pg.locator("main").innerText()), "guest clicking View profile opens public profile");
   ({ pg } = await open(ctx, "browse.html", { role: "employer" }));
   await pg.click('a:has-text("View profile")');
-  await pg.waitForURL(/profile\.html\?u=test-user/);
+  await pg.waitForURL(/profile.*[?&]u=test-user/);
   check(/Test User/.test(await pg.locator("main").innerText()), "logged-in user clicking View profile opens profile detail");
   ({ pg } = await open(ctx, "projects.html"));
   await pg.click("#new"); check(await pg.locator("dialog[open] #p-title").isVisible(), "Add project opens form dialog");
