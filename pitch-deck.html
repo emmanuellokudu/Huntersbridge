@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huntersbridge · Official PLP Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #00A896;
+    --teal-dark: #028090;
+    --crimson: #8B0046;
+    --crimson-dark: #670034;
+    --bg-white: #ffffff;
+    --text-dark: #1e1e24;
+    --text-muted: #5c6274;
+    --gray-bg: #f8f9fa;
+    --grid-line: rgba(0, 168, 150, 0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: #111;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+    overflow-x: hidden;
+  }
+  .deck-container {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-white);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .slide {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    padding: 3rem 4rem;
+    background: #fff;
+    opacity: 0;
+    transition: opacity .25s ease-in-out;
+  }
+  .slide.active {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    z-index: 2;
+  }
+  .slide-header {
+    margin-bottom: 1.5rem;
+  }
+  .slide-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--teal);
+    line-height: 1.2;
+  }
+  .slide-subtitle {
+    font-size: 1.15rem;
+    color: var(--crimson);
+    font-weight: 600;
+    margin-top: .4rem;
+  }
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide-num {
+    position: absolute;
+    bottom: 1.5rem;
+    right: 2rem;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--crimson);
+  }
+  .deck-controls {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    color: #fff;
+  }
+  .btn-ctrl {
+    background: var(--teal);
+    color: #fff;
+    border: none;
+    padding: .5rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background .2s ease;
+  }
+  .btn-ctrl:hover { background: var(--teal-dark); }
+  .btn-ctrl:disabled { opacity: 0.3; cursor: not-allowed; }
+  .keyboard-hint { font-size: .85rem; color: #aaa; }
+
+  /* Slide 1 - Cover */
+  .slide-cover {
+    display: flex;
+    padding: 0;
+    position: relative;
+    background: #fff;
+  }
+  .cover-left {
+    flex: 1.1;
+    padding: 4rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 2;
+  }
+  .cover-right {
+    flex: 0.9;
+    background: var(--teal);
+    border-top-left-radius: 50% 100%;
+    border-bottom-left-radius: 50% 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+  }
+  .cover-photo {
+    width: 80%;
+    height: 75%;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    background: #fff;
+  }
+  .plp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--crimson);
+    margin-bottom: 2rem;
+  }
+
+  /* Grid backgrounds for slides */
+  .grid-bg-left {
+    position: absolute;
+    top: 0; left: 0; bottom: 0; width: 14%;
+    background-size: 24px 24px;
+    background-image: 
+      linear-gradient(to right, rgba(255,255,255,0.2) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.2) 1px, transparent 1px);
+    background-color: var(--crimson);
+    z-index: 1;
+  }
+  .grid-slide-content {
+    margin-left: 15%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Feature Lists */
+  .bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-size: 1.15rem;
+    line-height: 1.5;
+  }
+  .bullet-list li {
+    position: relative;
+    padding-left: 2rem;
+  }
+  .bullet-list li::before {
+    content: "•";
+    color: var(--teal);
+    font-size: 2rem;
+    position: absolute;
+    left: 0;
+    top: -0.35rem;
+  }
+
+  /* Stats row */
+  .stats-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: .5rem;
+  }
+  .stat-card {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+  .stat-number {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #000;
+    min-width: 180px;
+  }
+  .stat-desc {
+    font-size: 1.1rem;
+    color: var(--text-dark);
+  }
+
+  /* Gantt bar chart */
+  .gantt-chart {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    margin-top: 1rem;
+  }
+  .gantt-row {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    align-items: center;
+    font-size: .95rem;
+  }
+  .gantt-timeline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: #f1f3f5;
+    height: 28px;
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .gantt-bar {
+    height: 100%;
+    border-radius: 4px;
+  }
+
+  /* Team grid */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+    margin-top: 2rem;
+    text-align: center;
+  }
+  .team-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    margin: 0 auto .75rem;
+    background: var(--teal);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
+    border: 3px solid var(--crimson);
+  }
+  .team-name { font-size: 1.1rem; font-weight: 700; color: var(--crimson); }
+  .team-role { font-size: .85rem; color: var(--text-muted); margin-top: .2rem; }
+
+  /* Print Styles */
+  @media print {
+    body { background: transparent; padding: 0; }
+    .deck-controls { display: none; }
+    .deck-container { box-shadow: none; max-width: 100%; aspect-ratio: auto; }
+    .slide {
+      display: flex !important;
+      position: relative !important;
+      opacity: 1 !important;
+      page-break-after: always;
+      height: 100vh;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-container" id="deck">
+
+  <!-- Slide 1: Cover Page -->
+  <div class="slide slide-cover active">
+    <div class="cover-left">
+      <div class="plp-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--teal)"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        POWER LEARN PROJECT × ILO HACKATHON
+      </div>
+      <h1 style="font-size: 3.5rem; font-weight: 800; color: var(--crimson); line-height: 1.1; margin-bottom: .5rem;">Huntersbridge</h1>
+      <p style="font-size: 1.4rem; color: var(--teal); font-weight: 600; margin-bottom: 1.5rem;">Show your skills. Build trust. Unlock opportunities.</p>
+      <p style="font-size: 1.05rem; color: var(--text-muted); line-height: 1.6; max-width: 480px;">
+        The evidence-first skills validation and remote contracting platform for skilled refugee digital professionals.
+      </p>
+      <div style="margin-top: 2.5rem; font-size: .95rem; font-weight: 600;">
+        Presented by <strong>Emmanuel Lokudu</strong> · November 2026
+      </div>
+    </div>
+    <div class="cover-right">
+      <div style="width: 85%; height: 80%; background: #ffffff; border-radius: 14px; box-shadow: 0 15px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; text-align: center;">
+        <div style="width: 80px; height: 80px; background: var(--crimson); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 800; margin-bottom: 1.5rem;">H</div>
+        <h3 style="color: var(--teal-dark); margin-bottom: .5rem;">Huntersbridge</h3>
+        <p style="font-size: .9rem; color: var(--text-muted);">Evidence-First Talent Hub</p>
+        <div style="margin-top: 1.5rem; display: flex; gap: .5rem;">
+          <span style="background: #e6f4ea; color: #137333; padding: .25rem .75rem; border-radius: 999px; font-size: .8rem; font-weight: 600;">✓ Verified Code</span>
+          <span style="background: #e0f2fe; color: #0369a1; padding: .25rem .75rem; border-radius: 999px; font-size: .8rem; font-weight: 600;">✓ Rubric Reviews</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">01</div>
+  </div>
+
+  <!-- Slide 2: Problem Statement -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Write the Problem Statement</h2>
+      <p class="slide-subtitle">The "Paper Ceiling" & Displaced Brain Waste</p>
+    </div>
+    <div class="slide-body">
+      <ul class="bullet-list">
+        <li><strong>Missing Paper Credentials:</strong> Millions of skilled refugees hold coding degrees and real expertise, but fled war without certificates or face rejection of foreign qualifications.</li>
+        <li><strong>Employer Trust Barrier:</strong> Companies want to hire digital talent but cannot verify unaccredited claims, fearing technical delivery failure or compliance penalties.</li>
+        <li><strong>The Local Experience Paradox:</strong> Without host-country references or commercial bank accounts, skilled professionals are pushed into underemployment or survival gigs.</li>
+      </ul>
+    </div>
+    <div class="slide-num">02</div>
+  </div>
+
+  <!-- Slide 3: Solution -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Write Your Solution</h2>
+      <p class="slide-subtitle">Proof of Work Over Paperwork</p>
+    </div>
+    <div class="slide-body">
+      <ul class="bullet-list">
+        <li><strong>Evidence-Based Portfolios:</strong> Candidates upload real code and project deliverables (PDF, PNG, ZIP) stored securely and viewable via signed URLs.</li>
+        <li><strong>Standardized Practical Assessments:</strong> Practical coding challenges (responsive design, accessible forms, API integration) testing real-world competence.</li>
+        <li><strong>Named, Immutable Rubric Reviews:</strong> Certified industry mentors score work across a 4-part rubric permanently stored in PostgreSQL.</li>
+        <li><strong>Honesty by Design:</strong> Strict database separation between <em>Self-reported</em> claims and <em>Reviewed</em> evidence — eliminating resume fraud.</li>
+      </ul>
+    </div>
+    <div class="slide-num">03</div>
+  </div>
+
+  <!-- Slide 4: Product -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Product</h2>
+      <p class="slide-subtitle">A Turnkey, Mobile-First Talent Platform</p>
+    </div>
+    <div class="slide-body" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: center;">
+      <div>
+        <h3 style="color: var(--crimson); font-size: 1.4rem; margin-bottom: .75rem;">What Huntersbridge Delivers:</h3>
+        <p style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 1rem;">
+          A lightweight web app connecting three essential stakeholders:
+        </p>
+        <ul class="bullet-list" style="font-size: 1rem; gap: .75rem;">
+          <li><strong>Professionals:</strong> Build proof-of-work profiles & complete assessments.</li>
+          <li><strong>Reviewers:</strong> Evaluate submissions against standard rubrics.</li>
+          <li><strong>Employers:</strong> Instant debounced talent search & star ratings.</li>
+        </ul>
+      </div>
+      <div style="background: var(--gray-bg); border: 2px solid var(--teal); border-radius: 12px; padding: 1.5rem; text-align: center;">
+        <div style="font-weight: 700; color: var(--teal-dark); margin-bottom: .5rem;">Live Verified Stack</div>
+        <p style="font-size: .9rem; color: var(--text-muted); margin-bottom: 1rem;">65 Automated UI Smoke Tests · Zero Framework Bloat · Real Supabase RLS</p>
+        <div style="display: flex; justify-content: center; gap: .5rem; flex-wrap: wrap;">
+          <span style="background: #fff; border: 1px solid #ccc; padding: .3rem .6rem; border-radius: 6px; font-size: .8rem;">Vanilla HTML/CSS/JS</span>
+          <span style="background: #fff; border: 1px solid #ccc; padding: .3rem .6rem; border-radius: 6px; font-size: .8rem;">Supabase Auth & Storage</span>
+          <span style="background: #fff; border: 1px solid #ccc; padding: .3rem .6rem; border-radius: 6px; font-size: .8rem;">Vercel CDN Edge</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">04</div>
+  </div>
+
+  <!-- Slide 5: Target Market -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Target Market</h2>
+      <p class="slide-subtitle">Capturing the Displaced Digital Economy</p>
+    </div>
+    <div class="slide-body">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-number" style="color: var(--crimson);">5 OUT OF 10</div>
+          <div class="stat-desc">Skilled refugees are currently underemployed in survival jobs due to unrecognized foreign qualifications.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" style="color: var(--teal);">95%</div>
+          <div class="stat-desc">Of global remote tech employers prioritize demonstrated practical skills and code over paper degrees.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" style="color: var(--text-dark);">123 Million</div>
+          <div class="stat-desc">Forcibly displaced people globally — an unprecedented pool of untapped digital resilience and engineering talent.</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">05</div>
+  </div>
+
+  <!-- Slide 6: Market Size -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Market Size</h2>
+      <p class="slide-subtitle">Global Digital Freelance & Refugee Inclusion Market</p>
+    </div>
+    <div class="slide-body" style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;">
+      <ul class="bullet-list">
+        <li><strong>TAM ($455 Billion):</strong> Total global freelance and IT digital outsourcing market.</li>
+        <li><strong>SAM ($18.2 Billion):</strong> Sub-Saharan Africa & MENA digital remote contractor economy.</li>
+        <li><strong>SOM ($240 Million):</strong> Displaced tech talent, African bootcamp alumni, and impact-hiring enterprises.</li>
+      </ul>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 2rem; text-align: center;">
+        <div style="font-size: 3rem; font-weight: 800; color: var(--teal);">$455B</div>
+        <p style="color: var(--text-muted); font-size: .95rem;">Rapidly expanding remote work economy accessible across borders.</p>
+      </div>
+    </div>
+    <div class="slide-num">06</div>
+  </div>
+
+  <!-- Slide 7: Competitors -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Competitors</h2>
+      <p class="slide-subtitle">Mention Competitors & Why We're Different</p>
+    </div>
+    <div class="slide-body">
+      <table style="width: 100%; border-collapse: collapse; font-size: 1rem; margin-top: .5rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--crimson); text-align: left;">
+            <th style="padding: .75rem;">Feature</th>
+            <th style="padding: .75rem;">LinkedIn</th>
+            <th style="padding: .75rem;">Upwork / Fiverr</th>
+            <th style="padding: .75rem; color: var(--teal); font-weight: 700;">Huntersbridge</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: .75rem; font-weight: 600;">Verification Model</td>
+            <td style="padding: .75rem;">Unverified Text / CV</td>
+            <td style="padding: .75rem;">Bidding / Past Client</td>
+            <td style="padding: .75rem; color: var(--teal); font-weight: 700;">Tamper-proof Rubric Review</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: .75rem; font-weight: 600;">Platform Hiring Tax</td>
+            <td style="padding: .75rem;">0% (Premium Sub)</td>
+            <td style="padding: .75rem; color: #dc2626;">10% – 20% Fee</td>
+            <td style="padding: .75rem; color: var(--teal); font-weight: 700;">0% Direct Connection</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e5e7eb;">
+            <td style="padding: .75rem; font-weight: 600;">Banking Requirement</td>
+            <td style="padding: .75rem;">N/A</td>
+            <td style="padding: .75rem;">Traditional Bank</td>
+            <td style="padding: .75rem; color: var(--teal); font-weight: 700;">Wise, M-Pesa, Multi-Currency</td>
+          </tr>
+          <tr>
+            <td style="padding: .75rem; font-weight: 600;">Refugee Data Safety</td>
+            <td style="padding: .75rem;">Publicly Exposed</td>
+            <td style="padding: .75rem;">Public</td>
+            <td style="padding: .75rem; color: var(--teal); font-weight: 700;">Postgres RLS Private Isolation</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="slide-num">07</div>
+  </div>
+
+  <!-- Slide 8: Competitive Advantage -->
+  <div class="slide" style="position: relative;">
+    <div class="grid-bg-left"></div>
+    <div class="grid-slide-content">
+      <div class="slide-header">
+        <h2 class="slide-title">Competitive Advantage</h2>
+        <p class="slide-subtitle">What Makes Us Unique?</p>
+      </div>
+      <div class="slide-body">
+        <ul class="bullet-list">
+          <li><strong>"Honesty by Design" Protocol:</strong> Strict visual and cryptographic separation of self-reported vs. reviewed evidence builds institutional trust.</li>
+          <li><strong>Ultra-Lightweight & Resilient:</strong> Built without heavy JS frameworks to load in under 200ms on 3G connections in refugee settlement zones.</li>
+          <li><strong>Compliance-Ready:</strong> Pre-modeled for global remote B2B contracting and digital payout rails (Wise, Payoneer, Mobile Money), overcoming local permit gridlock.</li>
+          <li><strong>Ecosystem Partnership Flywheel:</strong> Purpose-built for direct integration with PLP cohorts and ILO inclusive employment initiatives.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-num">08</div>
+  </div>
+
+  <!-- Slide 9: Project Traction -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Project Traction</h2>
+      <p class="slide-subtitle">5-Month Milestone Roadmap</p>
+    </div>
+    <div class="slide-body">
+      <div class="gantt-chart">
+        <div class="gantt-row">
+          <strong>1. MVP Deployment & Tests</strong>
+          <div class="gantt-timeline"><div class="gantt-bar" style="grid-column: 1 / 2; background: var(--crimson);"></div></div>
+        </div>
+        <div class="gantt-row">
+          <strong>2. 50 PLP Refugee Cohort</strong>
+          <div class="gantt-timeline"><div class="gantt-bar" style="grid-column: 2 / 3; background: var(--teal);"></div></div>
+        </div>
+        <div class="gantt-row">
+          <strong>3. Onboard 20 Mentors</strong>
+          <div class="gantt-timeline"><div class="gantt-bar" style="grid-column: 2 / 4; background: #ec4899;"></div></div>
+        </div>
+        <div class="gantt-row">
+          <strong>4. 10 Employer Partners</strong>
+          <div class="gantt-timeline"><div class="gantt-bar" style="grid-column: 3 / 5; background: #eab308;"></div></div>
+        </div>
+        <div class="gantt-row">
+          <strong>5. 30+ Paid Remote Hires</strong>
+          <div class="gantt-timeline"><div class="gantt-bar" style="grid-column: 4 / 6; background: #22c55e;"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">09</div>
+  </div>
+
+  <!-- Slide 10: Business Model -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Business Model</h2>
+      <p class="slide-subtitle">How We Generate Sustainable Revenue (80%+ Margins)</p>
+    </div>
+    <div class="slide-body" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem;">
+        <h4 style="color: var(--teal); margin-bottom: .5rem;">B2B Employer Subscriptions</h4>
+        <p style="font-size: .9rem; color: var(--text-muted);">$99/mo for advanced skill filters, direct candidate outreach, and curated talent pipelines.</p>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem;">
+        <h4 style="color: var(--crimson); margin-bottom: .5rem;">Sponsored Cohorts</h4>
+        <p style="font-size: .9rem; color: var(--text-muted);">Development agencies (ILO, UNHCR) sponsor assessment tracks at $25 per candidate.</p>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem;">
+        <h4 style="color: var(--teal-dark); margin-bottom: .5rem;">Contracting Compliance</h4>
+        <p style="font-size: .9rem; color: var(--text-muted);">5% optional facilitation fee on international remote contracts and compliant payouts.</p>
+      </div>
+    </div>
+    <div class="slide-num">10</div>
+  </div>
+
+  <!-- Slide 11: Go To Market -->
+  <div class="slide" style="position: relative;">
+    <div class="grid-bg-left"></div>
+    <div class="grid-slide-content">
+      <div class="slide-header">
+        <h2 class="slide-title">Go To Market</h2>
+        <p class="slide-subtitle">How We Reach Our Customers & Talent</p>
+      </div>
+      <div class="slide-body">
+        <ul class="bullet-list">
+          <li><strong>Talent Supply:</strong> Direct integration with Power Learn Project (PLP) pan-African developer cohorts and settlement learning hubs (Kakuma, Daadab).</li>
+          <li><strong>Employer Demand:</strong> B2B partnerships with European & US remote tech firms through ILO impact-hiring networks.</li>
+          <li><strong>Reviewer Network:</strong> Senior tech engineer volunteer cohorts through corporate social responsibility (CSR) programs.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-num">11</div>
+  </div>
+
+  <!-- Slide 12: Social Impact -->
+  <div class="slide" style="position: relative;">
+    <div class="grid-bg-left"></div>
+    <div class="grid-slide-content">
+      <div class="slide-header">
+        <h2 class="slide-title">Social Impact</h2>
+        <p class="slide-subtitle">What SDGs is Your Solution Addressing?</p>
+      </div>
+      <div class="slide-body">
+        <ul class="bullet-list">
+          <li><strong>SDG 4 (Quality Education):</strong> Formative 4-part rubric feedback delivers actionable, continuous technical upskilling.</li>
+          <li><strong>SDG 8 (Decent Work & Economic Growth):</strong> Connects displaced youth directly to dignified, market-rate digital employment.</li>
+          <li><strong>SDG 10 (Reduced Inequalities):</strong> Levels the playing field by eliminating credential and nationality-based bias.</li>
+          <li><strong>SDG 16 (Peace, Justice & Strong Institutions):</strong> Tamper-proof Postgres audit trails eliminate fraud in remote hiring.</li>
+          <li><strong>SDG 17 (Partnerships for the Goals):</strong> Unites ILO, PLP, and private tech companies into a shared inclusion engine.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="slide-num">12</div>
+  </div>
+
+  <!-- Slide 13: Our Ask -->
+  <div class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Our Ask</h2>
+      <p class="slide-subtitle">Clearly State What You Are Asking For</p>
+    </div>
+    <div class="slide-body">
+      <div style="font-size: 1.8rem; font-weight: 800; color: var(--crimson); margin-bottom: 1.5rem;">
+        $15,000 Seed & Pilot Grant
+      </div>
+      <ul class="bullet-list">
+        <li><strong>40% Assessment Fund:</strong> Connectivity stipends and assessment rewards for 200 refugee developers.</li>
+        <li><strong>30% Employer Partnerships:</strong> Dedicated business development to sign 25 remote hiring partners.</li>
+        <li><strong>20% Engineering & Multilingual:</strong> Automated code test sandboxes and French/Arabic localization.</li>
+        <li><strong>10% Legal & Compliance:</strong> Standardized cross-border freelance contract templates.</li>
+      </ul>
+    </div>
+    <div class="slide-num">13</div>
+  </div>
+
+  <!-- Slide 14: Team Members -->
+  <div class="slide" style="position: relative;">
+    <div class="grid-bg-left"></div>
+    <div class="grid-slide-content">
+      <div class="slide-header">
+        <h2 class="slide-title">Team Members</h2>
+        <p class="slide-subtitle">Experienced, Passionate & Community-Rooted</p>
+      </div>
+      <div class="slide-body">
+        <div class="team-grid">
+          <div>
+            <div class="team-avatar">EL</div>
+            <div class="team-name">Emmanuel Lokudu</div>
+            <div class="team-role">Lead Full-Stack Architect</div>
+          </div>
+          <div>
+            <div class="team-avatar" style="background: var(--crimson); border-color: var(--teal);">UI</div>
+            <div class="team-name">Design Lead</div>
+            <div class="team-role">Frontend & Accessibility Specialist</div>
+          </div>
+          <div>
+            <div class="team-avatar">CL</div>
+            <div class="team-name">Community Lead</div>
+            <div class="team-role">Refugee Hub Liaison</div>
+          </div>
+          <div>
+            <div class="team-avatar" style="background: var(--crimson); border-color: var(--teal);">PL</div>
+            <div class="team-name">Partnership Lead</div>
+            <div class="team-role">Industry & Legal Relations</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">14</div>
+  </div>
+
+  <!-- Slide 15: Thank You! -->
+  <div class="slide" style="background-image: linear-gradient(to right, rgba(0, 168, 150, 0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 168, 150, 0.1) 1px, transparent 1px); background-size: 32px 32px;">
+    <div class="slide-body" style="align-items: center; justify-content: center; text-align: center;">
+      <h2 style="font-size: 4.5rem; font-weight: 800; color: var(--teal); margin-bottom: 1rem;">Thank you!</h2>
+      <p style="font-size: 1.3rem; color: var(--text-dark); margin-bottom: 2rem;">Show your skills. Build trust. Unlock opportunities.</p>
+      <div style="background: #fff; padding: 1.5rem 2.5rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); font-size: 1.05rem; display: flex; flex-direction: column; gap: .5rem;">
+        <div><strong>Email:</strong> emmanuellokudu@gmail.com</div>
+        <div><strong>GitHub:</strong> github.com/emmanuellokudu/Huntersbridge</div>
+        <div><strong>Live Platform:</strong> huntersbridge.vercel.app</div>
+      </div>
+    </div>
+    <div class="slide-num">15</div>
+  </div>
+
+</div>
+
+<div class="deck-controls">
+  <button class="btn-ctrl" id="prev-btn">◀ Previous</button>
+  <span id="counter" style="font-weight: 600;">Slide 1 / 15</span>
+  <button class="btn-ctrl" id="next-btn">Next ▶</button>
+  <button class="btn-ctrl" id="print-btn" style="background: var(--crimson);">Print / PDF Export</button>
+  <span class="keyboard-hint">(Use ◀ / ▶ Arrow keys or Spacebar)</span>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const printBtn = document.getElementById('print-btn');
+  let current = 0;
+
+  function updateSlide(idx) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(idx, slides.length - 1));
+    slides[current].classList.add('active');
+    counter.textContent = `Slide ${current + 1} / ${slides.length}`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+  }
+
+  prevBtn.addEventListener('click', () => updateSlide(current - 1));
+  nextBtn.addEventListener('click', () => updateSlide(current + 1));
+  printBtn.addEventListener('click', () => window.print());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      updateSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      updateSlide(current - 1);
+    }
+  });
+
+  updateSlide(0);
+</script>
+</body>
+</html>
