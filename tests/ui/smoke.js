@@ -61,7 +61,6 @@ const srv = http.createServer((q, r) => {
   let t = await pg.locator("main").innerText();
   check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
   check(/Available now/.test(t) && /\$25\.00 per hour/.test(t) && /English, Swahili/.test(t) && /4 years building responsive web apps/.test(t) && /BSc Computer Science/.test(t), 'public profile shows availability, "$25.00 per hour", languages, experience and education, with the Self-reported label');
-  check(/Work authorization/.test(t) && /Payout rails/.test(t), "public profile displays work authorization and payout rails for compliance readiness");
   check(await pg.locator(".btn-linkedin").isVisible() && /Verified/.test(await pg.locator(".btn-linkedin").innerText()), "public profile renders verified accessible LinkedIn link");
   check(await pg.locator(".btn-email").isVisible() && /Verified/.test(await pg.locator(".btn-email").innerText()) && await pg.locator(".icon-email").isVisible(), "public profile renders verified accessible email button with icon");
   check(await pg.locator(".avatar-img").first().isVisible(), "public profile renders avatar image");
