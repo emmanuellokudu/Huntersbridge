@@ -1,7 +1,7 @@
 // Professional: create/update public profile + private details.
 import { requireAuth } from "../auth.js";
 import { getProfessionalProfile, saveProfessionalProfile, getPrivateDetails, savePrivateDetails, updateAccountName } from "../api.js";
-import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl } from "../ui.js";
+import { $, esc, toast, friendlyError, setBusy, slugify, parseSkills, isHttpUrl, loadingHtml, badge, pageHref, isLinkedInUrl, verifyLinkedInUrl, AVAILABILITY, WORK_PREF, RATE_PERIOD, CURRENCIES } from "../ui.js";
 
 const app = $("#app");
 app.innerHTML = loadingHtml();
@@ -60,6 +60,50 @@ function render(pp, priv) {
           <span>Make my profile public<br><span class="hint">When off, nobody but you can see it. Projects need their own “public” switch as well.</span></span></label></div>
       </section>
       <section class="card">
+        <div class="row between"><h2 style="margin:0">Experience & availability</h2>${badge("self")}</div>
+        <p class="small muted">Details you write yourself are always labelled <em>Self-reported</em>. Employers see these publicly to understand your background and availability.</p>
+        <div class="field"><label for="availability">Availability</label>
+          <select id="availability">
+            <option value="">Not specified</option>
+            ${Object.entries(AVAILABILITY).map(([k, label]) => `<option value="${esc(k)}" ${pp?.availability === k ? "selected" : ""}>${esc(label)}</option>`).join("")}
+          </select></div>
+        <div class="field"><label for="work_preference">Work preference</label>
+          <select id="work_preference">
+            <option value="">Not specified</option>
+            ${Object.entries(WORK_PREF).map(([k, label]) => `<option value="${esc(k)}" ${pp?.work_preference === k ? "selected" : ""}>${esc(label)}</option>`).join("")}
+          </select></div>
+        <div class="field"><label for="experience_years">Years of experience</label>
+          <input id="experience_years" type="number" min="0" max="60" step="1" placeholder="e.g. 3" value="${esc(pp?.experience_years !== null && pp?.experience_years !== undefined ? pp.experience_years : "")}"></div>
+        <div class="field"><label for="experience">Work experience</label>
+          <textarea id="experience" maxlength="2000" placeholder="Summarize your past roles, clients, or practical project experience.">${esc(pp?.experience || "")}</textarea></div>
+        <div class="field"><label for="education">Education & training</label>
+          <textarea id="education" maxlength="1500" placeholder="Degrees, bootcamps, certificates, or self-directed coursework.">${esc(pp?.education || "")}</textarea></div>
+        <div class="field"><label for="languages">Languages</label>
+          <input id="languages" type="text" placeholder="English, Swahili, French" value="${esc((pp?.languages || []).join(", "))}">
+          <div class="hint">Separate with commas (up to 10).</div></div>
+        <div class="field">
+          <label for="expected_rate">Expected rate (optional)</label>
+          <div class="row" style="gap:.5rem;align-items:flex-start">
+            <div style="flex:2;min-width:120px">
+              <input id="expected_rate" type="number" min="0" max="99999999.99" step="any" placeholder="e.g. 25" value="${esc(pp?.expected_rate !== null && pp?.expected_rate !== undefined ? pp.expected_rate : "")}">
+            </div>
+            <div style="flex:1;min-width:100px">
+              <label for="rate_currency" class="sr-only">Currency</label>
+              <select id="rate_currency">
+                ${CURRENCIES.map((c) => `<option value="${esc(c)}" ${(pp?.rate_currency || "USD") === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+            <div style="flex:1.5;min-width:130px">
+              <label for="rate_period" class="sr-only">Period</label>
+              <select id="rate_period">
+                ${Object.entries(RATE_PERIOD).map(([k, label]) => `<option value="${esc(k)}" ${(pp?.rate_period || "month") === k ? "selected" : ""}>${esc(label)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="hint">Shown publicly. Leave the amount empty to hide it.</div>
+        </div>
+      </section>
+      <section class="card">
         <h2>Private details ${badge("private")}</h2>
         <p class="small muted">Only you can see these. They are stored separately and are never shown on your public profile.</p>
         <div class="field"><label for="phone">Phone (optional)</label>
@@ -100,12 +144,51 @@ async function onSave(e, existing) {
     else verifiedLinkedIn = res.url;
   }
   const rawContact = v("contact_link");
+
+  const rawExpYears = v("experience_years");
+  let expYears = null;
+  if (rawExpYears !== "") {
+    const num = Number(rawExpYears);
+    if (!Number.isInteger(num) || num < 0 || num > 60) {
+      problems.push("Years of experience must be a whole number between 0 and 60.");
+    } else {
+      expYears = num;
+    }
+  }
+
+  const rawRate = v("expected_rate");
+  let rateNum = null, rateCurr = null, ratePeriod = null;
+  if (rawRate !== "") {
+    const r = Number(rawRate);
+    if (isNaN(r) || r < 0 || r >= 100000000) {
+      problems.push("Expected rate must be a non-negative number below 100,000,000.");
+    } else {
+      rateNum = r;
+      rateCurr = v("rate_currency") || "USD";
+      ratePeriod = v("rate_period") || "month";
+    }
+  }
+
+  const languages = parseSkills(v("languages"));
+  if (languages.length > 10) {
+    problems.push("Please list at most 10 languages.");
+  }
+
   const fields = {
     display_name: v("display_name"), slug: slugify(v("slug")), headline: v("headline") || null, bio: v("bio") || null,
     location: v("location") || null, skills: parseSkills(v("skills")),
     portfolio_url: v("portfolio_url") || null,
     contact_link: rawContact || (verifiedLinkedIn ? verifiedLinkedIn : null),
     linkedin_url: verifiedLinkedIn,
+    availability: v("availability") || null,
+    work_preference: v("work_preference") || null,
+    experience_years: expYears,
+    experience: v("experience") || null,
+    education: v("education") || null,
+    languages,
+    expected_rate: rateNum,
+    rate_currency: rateCurr,
+    rate_period: ratePeriod,
     is_public: $("#is_public").checked,
   };
   if (!fields.display_name) problems.push("Enter a display name.");

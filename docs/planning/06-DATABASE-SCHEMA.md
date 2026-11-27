@@ -1,12 +1,12 @@
 # 06 · Database Schema
 
-Authoritative SQL: `supabase/migrations/001–005`. Postgres on Supabase; Row Level Security enabled on every table.
+Authoritative SQL: `supabase/migrations/001–006`. Postgres on Supabase; Row Level Security enabled on every table.
 
 ## Tables
 | Table | Purpose | Key columns |
 |---|---|---|
 | `profiles` | One per auth user | `id → auth.users`, `role` (professional/reviewer/employer), `full_name`, `organisation` |
-| `professional_profiles` | Public-facing profile | `user_id` PK, `slug` unique, `display_name`, `headline`, `bio`, `location`, `skills[]`, `portfolio_url`, `contact_link`, `is_public` |
+| `professional_profiles` | Public-facing profile | `user_id` PK, `slug` unique, `display_name`, `headline`, `bio`, `location`, `skills[]`, `portfolio_url`, `contact_link`, `availability`, `work_preference`, `experience_years`, `experience`, `education`, `languages[]`, `expected_rate`, `rate_currency`, `rate_period`, `is_public` |
 | `profile_private` | Owner-only details | `user_id` PK, `phone`, `notes` |
 | `projects` | Portfolio items | `user_id`, `title`, `description`, `project_url`, `skills[]`, `is_public` |
 | `assessments` | Task catalogue (admin-managed) | `title`, `skill_area`, `summary`, `instructions`, `est_hours`, `is_active` |
@@ -27,6 +27,11 @@ assessments 1─* submissions
 ## Integrity rules (CHECK / unique / triggers)
 - Slug regex `^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60 chars, unique.
 - All URLs must start `http(s)://` (contact link also `mailto:`).
+- `availability` in ('available_now','open_to_offers','part_time','unavailable').
+- `work_preference` in ('remote','on_site','hybrid','flexible').
+- `experience_years` integer 0–60; `experience` text ≤2000 chars; `education` text ≤1500 chars; `languages` ≤10 items.
+- `expected_rate` non-negative < 100,000,000 with 3-letter currency and period ('hour','day','month','project').
+- `professional_rate_complete`: `expected_rate is null OR (rate_currency is not null AND rate_period is not null)`.
 - One pending review request per project (partial unique index).
 - Submission is *either* project *or* assessment (check constraint).
 - `before_review_insert`: blocks self-review, stamps `reviewer_name` and `reviewed_at`.

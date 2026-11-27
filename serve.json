@@ -1,3 +1,17 @@
 {
-  "cleanUrls": false
+  "cleanUrls": false,
+  "directoryListing": false,
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/index", "destination": "/index.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/register", "destination": "/register.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/projects", "destination": "/projects.html" },
+    { "source": "/assessments", "destination": "/assessments.html" },
+    { "source": "/profile", "destination": "/profile.html" },
+    { "source": "/profile-edit", "destination": "/profile-edit.html" },
+    { "source": "/browse", "destination": "/browse.html" },
+    { "source": "/review", "destination": "/review.html" }
+  ]
 }

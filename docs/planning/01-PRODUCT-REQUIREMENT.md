@@ -40,6 +40,7 @@ A lightweight web platform where refugee digital professionals **demonstrate** s
 | FR10 | Public profile at `profile.html?u=<slug>` shows self-reported and reviewed content with distinct labels |
 | FR11 | Visitors browse and search public profiles and open evidence of public work |
 | FR12 | Professionals control what is public (profile, each project, each assessment) |
+| FR13 | Professionals can add work details (availability, work preference, experience years and text, education, languages, and expected rate with currency/period), which are self-reported and displayed publicly on public profiles |
 
 ## 6. Non-functional requirements
 - **Security:** enforced by Postgres RLS and storage policies, not UI hiding; no service-role key in the client.

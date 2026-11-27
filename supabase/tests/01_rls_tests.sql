@@ -131,5 +131,18 @@ select check_cnt('alice can open own file', $q$select 1 from storage.objects whe
 select try($q$delete from storage.objects where bucket_id='evidence'$q$, 'authenticated', :B::uuid);
 select check_cnt('alice object still exists after bob delete attempt', $q$select 1 from storage.objects$q$, 'postgres', null, 1);
 
+-- work details tests
+select check_ok('alice can save work details with rate', format($q$update professional_profiles set availability='available_now', work_preference='remote', experience_years=5, experience='5 yrs exp', education='BSc CS', languages='{"English","Swahili"}', expected_rate=25.00, rate_currency='USD', rate_period='hour', is_public=true where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_denied('rate without currency/period rejected', format($q$update professional_profiles set expected_rate=50.00, rate_currency=null, rate_period=null where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_denied('invalid availability rejected', format($q$update professional_profiles set availability='whenever' where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_denied('negative rate rejected', format($q$update professional_profiles set expected_rate=-10.00 where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_denied('bad currency code rejected', format($q$update professional_profiles set rate_currency='dollars' where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_denied('more than 10 languages rejected', format($q$update professional_profiles set languages='{"1","2","3","4","5","6","7","8","9","10","11"}' where user_id=%L$q$, :A), 'authenticated', :A::uuid);
+select check_cnt('anon can read work details of public profile', format($q$select 1 from professional_profiles where user_id=%L and availability='available_now' and expected_rate=25.00$q$, :A), 'anon', null, 1);
+select check_denied('bob cannot update alice work details', format($q$update professional_profiles set availability='unavailable' where user_id=%L$q$, :A), 'authenticated', :B::uuid);
+update professional_profiles set is_public=false where user_id='a0000000-0000-0000-0000-00000000000a';
+select check_cnt('anon cannot see work details once profile is private', format($q$select 1 from professional_profiles where user_id=%L$q$, :A), 'anon', null, 0);
+update professional_profiles set is_public=true where user_id='a0000000-0000-0000-0000-00000000000a';
+
 select n, pass, name, case when pass then '' else 'expected '||expected||' got '||actual end as detail from results order by n;
 select count(*) filter (where pass) as passed, count(*) filter (where not pass) as failed from results;

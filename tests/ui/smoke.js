@@ -57,6 +57,7 @@ const srv = http.createServer((q, r) => {
   let { pg } = await open(ctx, "profile.html?u=test-user", { role: "employer" });
   let t = await pg.locator("main").innerText();
   check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
+  check(/Available now/.test(t) && /\$25\.00 per hour/.test(t) && /English, Swahili/.test(t) && /4 years building responsive web apps/.test(t) && /BSc Computer Science/.test(t), 'public profile shows availability, "$25.00 per hour", languages, experience and education, with the Self-reported label');
   check(await pg.locator(".btn-linkedin").isVisible() && /Verified/.test(await pg.locator(".btn-linkedin").innerText()), "public profile renders verified accessible LinkedIn link");
   check(!(await pg.locator("text=Private notes").count()), "public profile contains no private-details section");
   ({ pg } = await open(ctx, "profile.html?u=nobody", { role: "employer" }));
@@ -88,6 +89,10 @@ const srv = http.createServer((q, r) => {
   await pg.waitForSelector("dialog[open]", { state: "detached" });
   check(true, "assessment form reloads and closes dialog cleanly on valid submit");
   ({ pg } = await open(ctx, "profile-edit.html"));
+  check(await pg.locator("#availability").isVisible() && await pg.locator("#work_preference").isVisible() && await pg.locator("#experience_years").isVisible() && await pg.locator("#expected_rate").isVisible(), "the profile form has the new fields");
+  await pg.fill("#experience_years", "99"); await pg.click("#form button[type=submit]");
+  check(/whole number between 0 and 60/i.test(await pg.locator("#msg").innerText()), "profile form rejects experience years of 99");
+  await pg.fill("#experience_years", "4");
   await pg.fill("#headline", ""); await pg.fill("#portfolio_url", "notaurl"); await pg.click("#form button[type=submit]");
   check(/Portfolio link must start with http/.test(await pg.locator("#msg").innerText()), "profile form validates links");
   ({ pg } = await open(ctx, "review.html?id=s2", { role: "reviewer" }));

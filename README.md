@@ -20,7 +20,7 @@ css/styles.css                            design tokens + components (mobile-fir
 js/config.js                              Supabase URL + anon key (public values only)
 js/supabase.js, auth.js, api.js, ui.js    client, session/guards, data layer, shared UI helpers
 js/pages/*.js                             one module per page
-supabase/migrations/001–006_*.sql         schema, RLS, storage bucket + policies, assessment seed, public catalogue, auth gate for details
+supabase/migrations/001–006_*.sql         schema, RLS, storage bucket + policies, assessment seed, public catalogue, work details & rate constraint
 supabase/admin/grant_reviewer.sql         how to promote a user to reviewer
 supabase/tests/                           RLS test suite (local Postgres) + run.sh
 tests/ui/                                 headless smoke test + fake backend (test-only)
@@ -33,6 +33,7 @@ vercel.json, .env.example, package.json
 |---|---|
 | Register, login, logout, session, role-based nav, protected pages | ✅ implemented |
 | Profile create/update: headline, bio, location, skills, portfolio + contact links, visibility switch | ✅ |
+| Work details: availability, work preference, experience (years + text), education, languages, expected rate | ✅ (self-reported badge on profile & editor) |
 | Private details (phone, notes) kept in a separate owner-only table | ✅ |
 | Projects: create / edit / delete, description, link, skills, public toggle, review status badge | ✅ |
 | Evidence upload (PDF, PNG, JPG, WebP, TXT, ZIP; ≤ 5 MB) to private bucket, signed-URL viewing | ✅ |
@@ -44,7 +45,7 @@ vercel.json, .env.example, package.json
 | Loading, empty, success (toast) and error states; keyboard focus styles, skip link, reduced-motion | ✅ |
 
 ## Setup (local)
-1. Create a Supabase project. In **SQL Editor** run, in order, every file in `supabase/migrations/` (001 → 005).
+1. Create a Supabase project. In **SQL Editor** run, in order, every file in `supabase/migrations/` (001 → 006).
 2. **Authentication → Providers → Email:** for a quick demo turn off "Confirm email" (otherwise users must click the emailed link before logging in).
 3. Copy the project URL and **anon** key (Project Settings → API) into your shell, then generate config and serve:
    ```bash
@@ -78,7 +79,7 @@ Row Level Security is enabled on all 8 tables and on the storage bucket. Highlig
 
 ## Testing
 Run what was actually run:
-- **UI smoke — 48 / 48 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, dialog reload/close flow, styled logout confirmation dialog, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
+- **UI smoke — 51 / 51 passed**, headless Chromium, desktop 1280px and mobile 375px, all 10 pages, no JS errors or horizontal overflow, form validation, route guards, public-profile labelling, work details & rate rendering, dialog reload/close flow, styled logout confirmation dialog, and error mapping: `NODE_PATH=<playwright-node-modules> node tests/ui/smoke.js` (uses `tests/ui/fake-supabase.js`, test-only).
 - **Real Supabase E2E & security verification — passed** against the connected Supabase project (`http://localhost:3000` with generated `js/config.js`):
   - Full acceptance checklist in `docs/planning/09-TESTING-AND-DEMO.md` verified end-to-end across professional (`emmanuel@gmail.com`, `daniel@gmail.com`), reviewer (`james@gmail.com`), employer (`salah@gmail.com`), and anonymous visitor flows on desktop (1280px) and mobile (375px), including real PNG/PDF uploads, signed URLs, 6 MB / `.exe` rejections, and 0 console/page errors.
   - 28 / 28 live RLS and Storage security checks passed using real account JWTs and anonymous requests (no `service_role` key anywhere in repo or `dist/`).

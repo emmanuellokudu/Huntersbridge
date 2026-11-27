@@ -1,7 +1,7 @@
 // Professional profile details (profile.html?u=<slug>). Requires login; shows public content when is_public.
 import { requireAuth } from "../auth.js";
 import { getPublicProfile, openEvidence } from "../api.js";
-import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo } from "../ui.js";
+import { $, $$, esc, toast, friendlyError, loadingHtml, emptyHtml, badge, reviewHtml, fmtDate, safeUrl, pageHref, getProjectImage, getLinkedInInfo, AVAILABILITY, WORK_PREF, formatRate } from "../ui.js";
 
 const app = $("#app");
 const slug = new URLSearchParams(location.search).get("u");
@@ -48,6 +48,40 @@ async function load() {
       </div>
     </article>`;
   };
+  const workDetails = (prof) => {
+    if (!prof) return "";
+    const facts = [];
+    if (prof.availability && AVAILABILITY[prof.availability]) {
+      facts.push(`<dt>Availability</dt><dd>${esc(AVAILABILITY[prof.availability])}</dd>`);
+    }
+    if (prof.work_preference && WORK_PREF[prof.work_preference]) {
+      facts.push(`<dt>Work preference</dt><dd>${esc(WORK_PREF[prof.work_preference])}</dd>`);
+    }
+    if (prof.experience_years !== null && prof.experience_years !== undefined && prof.experience_years !== "") {
+      const y = Number(prof.experience_years);
+      facts.push(`<dt>Experience</dt><dd>${esc(y)} year${y === 1 ? "" : "s"}</dd>`);
+    }
+    const rateStr = formatRate(prof);
+    if (rateStr) {
+      facts.push(`<dt>Expected rate</dt><dd>${esc(rateStr)}</dd>`);
+    }
+    if (Array.isArray(prof.languages) && prof.languages.length) {
+      facts.push(`<dt>Languages</dt><dd>${esc(prof.languages.join(", "))}</dd>`);
+    }
+
+    const hasExp = Boolean(prof.experience && prof.experience.trim());
+    const hasEdu = Boolean(prof.education && prof.education.trim());
+
+    if (!facts.length && !hasExp && !hasEdu) return "";
+
+    return `<section class="card" aria-label="Work details">
+      <div class="row between"><h2 style="margin:0">Work details</h2>${badge("self")}</div>
+      ${facts.length ? `<dl class="facts">${facts.join("")}</dl>` : ""}
+      ${hasExp ? `<h3>Experience</h3><p style="white-space:pre-wrap">${esc(prof.experience)}</p>` : ""}
+      ${hasEdu ? `<h3>Education & training</h3><p style="white-space:pre-wrap">${esc(prof.education)}</p>` : ""}
+    </section>`;
+  };
+
   app.innerHTML = `<div class="stack">
     <section class="card"><div class="row" style="align-items:flex-start"><div class="avatar" aria-hidden="true">${esc(p.display_name.charAt(0).toUpperCase())}</div>
       <div><h1 style="margin:0">${esc(p.display_name)}</h1>
@@ -73,6 +107,7 @@ async function load() {
         ${otherPortfolio ? `<a class="btn btn-secondary btn-sm" href="${esc(otherPortfolio)}" target="_blank" rel="noopener noreferrer" aria-label="External portfolio of ${esc(p.display_name)} (opens in a new tab)">External portfolio <span class="sr-only">(opens in new tab)</span></a>` : ""}
         <button class="btn btn-secondary btn-sm" id="copy" type="button" aria-label="Copy profile link to clipboard">Copy profile link</button></div>
     </section>
+    ${workDetails(p)}
     <div class="alert alert-info"><strong>How to read this page:</strong> ${badge("self")} items are written by the professional. ${badge("reviewed")} items have been scored by a TalentBridge reviewer against a rubric. Reviews are not official certifications.</div>
     <h2>Reviewed evidence</h2>
     ${reviewedProjects.length || assessments.length ? `<div class="stack">

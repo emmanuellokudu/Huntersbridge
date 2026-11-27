@@ -288,3 +288,42 @@ export function getProjectImage(proj, files = []) {
   return null;
 }
 
+export const AVAILABILITY = {
+  available_now: "Available now",
+  open_to_offers: "Open to offers",
+  part_time: "Part-time only",
+  unavailable: "Not available",
+};
+
+export const WORK_PREF = {
+  remote: "Remote",
+  on_site: "On-site",
+  hybrid: "Hybrid",
+  flexible: "Flexible",
+};
+
+export const RATE_PERIOD = {
+  hour: "per hour",
+  day: "per day",
+  month: "per month",
+  project: "per project",
+};
+
+export const CURRENCIES = ["USD", "EUR", "GBP", "KES", "UGX", "TZS", "RWF", "ETB", "SSP", "ZAR"];
+
+export function formatRate(p) {
+  if (!p) return "";
+  const { expected_rate, rate_currency, rate_period } = p;
+  if (expected_rate === null || expected_rate === undefined || expected_rate === "" || !rate_currency || !rate_period) return "";
+  const num = Number(expected_rate);
+  if (isNaN(num)) return "";
+  const periodLabel = RATE_PERIOD[rate_period] || rate_period;
+  try {
+    const formatted = new Intl.NumberFormat("en", { style: "currency", currency: rate_currency }).format(num);
+    return `${formatted} ${periodLabel}`;
+  } catch {
+    return `${rate_currency} ${num.toFixed(2)} ${periodLabel}`;
+  }
+}
+
+

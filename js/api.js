@@ -203,7 +203,7 @@ export async function submitReview(reviewerId, submissionId, form) {
 // ---------- Public / employer ----------
 export async function listPublicProfiles(search = "") {
   let q = supabase.from("professional_profiles")
-    .select("slug, display_name, headline, location, skills").eq("is_public", true)
+    .select("slug, display_name, headline, location, skills, availability").eq("is_public", true)
     .order("updated_at", { ascending: false }).limit(60);
   const term = search.trim().replace(/[%,()]/g, " ");
   if (term) q = q.or(`display_name.ilike.%${term}%,headline.ilike.%${term}%,location.ilike.%${term}%`);
@@ -211,7 +211,7 @@ export async function listPublicProfiles(search = "") {
   if (term) { // also match skills client-side (text[] has no ilike)
     const lower = term.toLowerCase();
     const bySkill = unwrap(await supabase.from("professional_profiles")
-      .select("slug, display_name, headline, location, skills").eq("is_public", true).limit(200))
+      .select("slug, display_name, headline, location, skills, availability").eq("is_public", true).limit(200))
       .filter((p) => p.skills.some((s) => s.toLowerCase().includes(lower)));
     const seen = new Set(rows.map((r) => r.slug));
     rows = rows.concat(bySkill.filter((p) => !seen.has(p.slug)));

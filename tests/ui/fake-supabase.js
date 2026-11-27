@@ -6,7 +6,7 @@ const now = "2026-11-20T10:00:00Z";
 const review = { id: "r1", submission_id: "s1", reviewer_name: "Test Reviewer", score_technical: 4, score_completeness: 3, score_clarity: 3, score_professional: 4, overall: "meets_standard", feedback: "Fixture feedback text for rendering only.", reviewed_at: now };
 const DB = {
   profiles: [{ id: "u1", role, full_name: "Test User", organisation: null }],
-  professional_profiles: [{ user_id: "u1", slug: "test-user", display_name: "Test User", headline: "Front-end developer", bio: "Fixture bio.", location: "Nairobi", skills: ["HTML", "CSS"], portfolio_url: "https://example.com", contact_link: "mailto:test@example.com", linkedin_url: "https://linkedin.com/in/test-user", is_public: true, updated_at: now }],
+  professional_profiles: [{ user_id: "u1", slug: "test-user", display_name: "Test User", headline: "Front-end developer", bio: "Fixture bio.", location: "Nairobi", skills: ["HTML", "CSS"], portfolio_url: "https://example.com", contact_link: "mailto:test@example.com", linkedin_url: "https://linkedin.com/in/test-user", availability: "available_now", work_preference: "remote", experience_years: 4, experience: "4 years building responsive web apps.", education: "BSc Computer Science.", languages: ["English", "Swahili"], expected_rate: 25, rate_currency: "USD", rate_period: "hour", is_public: true, updated_at: now }],
   profile_private: [],
   projects: [{ id: "p1", user_id: "u1", title: "Fixture project", description: "A fixture project description for layout testing.", project_url: "https://example.com/p", skills: ["HTML"], is_public: true, created_at: now }],
   submissions: [

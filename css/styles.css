@@ -232,4 +232,9 @@ dialog.confirm-dialog .confirm-actions { display: flex; gap: .75rem; justify-con
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); padding: 1.5rem 0; font-size: .85rem; color: var(--ink-500); }
 
+/* Work details facts grid */
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.75rem 1.25rem; margin:.5rem 0 1rem; }
+.facts dt { font-size:.8rem; color:var(--ink-500); }
+.facts dd { margin:0; font-weight:600; }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
