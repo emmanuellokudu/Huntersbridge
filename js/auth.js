@@ -1,6 +1,6 @@
 // Authentication and session helpers.
 // Role comes from public.profiles (set server-side); the frontend only reads it.
-import { supabase, isConfigured } from "./supabase.js";
+import { supabase, isConfigured, updatePasswordFromRecovery } from "./supabase.js";
 import { renderChrome, homeFor, backendNotice, confirmAction, pageHref } from "./ui.js";
 
 export async function getSession() {
@@ -52,10 +52,13 @@ export async function requestPasswordReset(email) {
   return data;
 }
 
-export async function updatePassword(password) {
-  const { data, error } = await supabase.auth.updateUser({ password });
-  if (error) throw error;
-  return data;
+export async function updatePassword(password, recoverySession) {
+  if (!recoverySession) throw new Error("This password reset link is invalid or has expired. Request a new link.");
+  const session = await getSession();
+  if (!session || session.user.id !== recoverySession.userId) {
+    throw new Error("This reset link belongs to a different account than the one currently signed in. Request a new link or open it in a separate browser session.");
+  }
+  return updatePasswordFromRecovery(recoverySession, password);
 }
 
 export async function signOut() {

@@ -1,11 +1,11 @@
-import { isConfigured, supabase } from "../supabase.js";
+import { getPasswordRecoverySession, supabase } from "../supabase.js";
 import { getSession, updatePassword } from "../auth.js";
 import { $, renderChrome, esc, friendlyError, backendNotice, setBusy } from "../ui.js";
 
 renderChrome(null);
 const app = $("#app");
 
-function render() {
+function render(recoverySession) {
   app.innerHTML = `<div class="card auth-card">
     <h1>Choose a new password</h1>
     <div id="msg"></div>
@@ -15,10 +15,10 @@ function render() {
       <button class="btn btn-primary btn-block" type="submit">Update password</button>
     </form>
   </div>`;
-  $("#form").addEventListener("submit", onSubmit);
+  $("#form").addEventListener("submit", (e) => onSubmit(e, recoverySession));
 }
 
-async function onSubmit(e) {
+async function onSubmit(e, recoverySession) {
   e.preventDefault();
   const msg = $("#msg"), btn = e.submitter;
   const password = $("#password").value, confirm = $("#confirm").value;
@@ -32,8 +32,14 @@ async function onSubmit(e) {
   }
   setBusy(btn, true, "Updating…");
   try {
-    await updatePassword(password);
-    await supabase.auth.signOut();
+    await updatePassword(password, recoverySession);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) {
+      const { error: localSignOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (localSignOutError) {
+        throw new Error("Your password was changed, but we couldn't sign you out. Please close this page and log in again.");
+      }
+    }
     app.innerHTML = `<div class="card auth-card">
       <h1>Password updated</h1>
       <p>Your password has been changed. <a href="login.html">Log in with your new password</a>.</p>
@@ -47,13 +53,20 @@ async function onSubmit(e) {
 async function init() {
   if (backendNotice(app)) return;
   const session = await getSession();
-  if (!session) {
+  const recoverySession = getPasswordRecoverySession();
+  if (!recoverySession) {
     app.innerHTML = `<div class="card auth-card"><h1>Reset link expired</h1>
       <p class="muted">This password reset link is invalid or has expired.</p>
       <p><a class="btn btn-primary" href="forgot-password.html">Request a new link</a></p></div>`;
     return;
   }
-  render();
+  if (!session || session.user.id !== recoverySession.userId) {
+    app.innerHTML = `<div class="card auth-card"><h1>Account mismatch</h1>
+      <p class="muted">This reset link belongs to a different account than the one currently signed in. Request a new link or open it in a separate browser session.</p>
+      <p><a class="btn btn-primary" href="forgot-password.html">Request a new link</a></p></div>`;
+    return;
+  }
+  render(recoverySession);
 }
 
 init();

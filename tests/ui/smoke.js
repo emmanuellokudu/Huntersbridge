@@ -14,19 +14,20 @@ const srv = http.createServer((q, r) => {
   fs.readFile(f, (e, d) => e ? (r.writeHead(404), r.end()) : (r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }), r.end(d)));
 }).listen(8099, async () => {
   const b = await chromium.launch();
-  async function open(ctx, url, { role = "professional", guest = false, configured = true } = {}) {
+  async function open(ctx, url, { role = "professional", guest = false, configured = true, recovery = null } = {}) {
     const pg = await ctx.newPage(); const errs = [];
     pg.on("pageerror", (e) => errs.push(e.message));
     pg.on("console", (m) => m.type() === "error" && !/ERR_TUNNEL|fonts\.g|net::ERR/.test(m.text()) && errs.push(m.text()));
     await pg.route(/cdn\.jsdelivr\.net.*supabase/, (route) => route.fulfill({ contentType: "text/javascript", body: stub }));
     await pg.route(/fonts\.(googleapis|gstatic)/, (route) => route.abort());
-    await pg.addInitScript(([c, role, guest]) => {
+    await pg.addInitScript(([c, role, guest, recovery]) => {
       window.__TB_ROLE = role; window.__TB_GUEST = guest;
+      window.__TB_RECOVERY = recovery;
       if (c) {
         window.HUNTERSBRIDGE_CONFIG = { SUPABASE_URL: "https://fake.supabase.co", SUPABASE_ANON_KEY: "anon" };
         window.TALENTBRIDGE_CONFIG = window.HUNTERSBRIDGE_CONFIG;
       }
-    }, [configured, role, guest]);
+    }, [configured, role, guest, recovery]);
     // config.js may contain real values locally; always intercept it so configured/unconfigured states are isolated
     await pg.route("**/js/config.js", (route) => route.fulfill({
       contentType: "text/javascript",
@@ -57,7 +58,37 @@ const srv = http.createServer((q, r) => {
   }
   // ---- content / interaction checks (desktop) ----
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
-  let { pg } = await open(ctx, "profile.html?u=test-user", { role: "employer" });
+  let pg;
+  ({ pg } = await open(ctx, "reset-password.html"));
+  check(/Reset link expired/.test(await pg.locator("main").innerText()), "reset page rejects sessions without a recovery link");
+  await pg.close();
+  ({ pg } = await open(ctx, "reset-password.html", { recovery: { user: { id: "u2" }, access_token: "recovery-token", refresh_token: "recovery-refresh" } }));
+  check(/Account mismatch/.test(await pg.locator("main").innerText()) && !(await pg.locator("#form").count()), "reset page rejects a recovery link for a different signed-in account");
+  await pg.close();
+  const recovery = { user: { id: "u1", email: "test@example.com" }, access_token: "recovery-token", refresh_token: "recovery-refresh" };
+  ({ pg } = await open(ctx, "reset-password.html", { recovery }));
+  await pg.fill("#password", "new-password-123");
+  await pg.fill("#confirm", "new-password-123");
+  await pg.evaluate(() => { window.__SIGNOUT_GLOBAL_ERROR = true; });
+  await pg.click("#form button[type=submit]");
+  await pg.waitForSelector("text=Password updated");
+  check(await pg.evaluate(() => window.__UPDATED_PASSWORD) === "new-password-123" && (await pg.evaluate(() => window.__SIGNOUT_CALLS)).length === 2, "password recovery updates the bound account and retries local sign-out");
+  await pg.close();
+  ({ pg } = await open(ctx, "reset-password.html", { recovery }));
+  await pg.evaluate(() => { window.__TB_SESSION_USER = "u2"; });
+  await pg.fill("#password", "new-password-123");
+  await pg.fill("#confirm", "new-password-123");
+  await pg.click("#form button[type=submit]");
+  check(/different account/.test(await pg.locator("#msg").innerText()) && !(await pg.evaluate(() => window.__UPDATED_PASSWORD)), "password update rechecks the signed-in account before changing it");
+  await pg.close();
+  ({ pg } = await open(ctx, "reset-password.html", { recovery }));
+  await pg.fill("#password", "new-password-123");
+  await pg.fill("#confirm", "new-password-123");
+  await pg.evaluate(() => { window.__SIGNOUT_GLOBAL_ERROR = true; window.__SIGNOUT_LOCAL_ERROR = true; });
+  await pg.click("#form button[type=submit]");
+  check(/couldn't sign you out/.test(await pg.locator("#msg").innerText()) && !(await pg.locator("h1").innerText()).includes("Password updated"), "reset page does not show success if both sign-out attempts fail");
+  await pg.close();
+  ({ pg } = await open(ctx, "profile.html?u=test-user", { role: "employer" }));
   let t = await pg.locator("main").innerText();
   check(/Self-reported/.test(t) && /Reviewed/.test(t) && /Fixture feedback text/.test(t) && /Test Reviewer/.test(t), "public profile shows self-reported + reviewed labels and reviewer feedback");
   check(/Available now/.test(t) && /\$25\.00 per hour/.test(t) && /English, Swahili/.test(t) && /4 years building responsive web apps/.test(t) && /BSc Computer Science/.test(t), 'public profile shows availability, "$25.00 per hour", languages, experience and education, with the Self-reported label');
