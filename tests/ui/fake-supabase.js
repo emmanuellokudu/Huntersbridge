@@ -32,8 +32,29 @@ function builder(table) {
 }
 export function createClient() {
   const session = window.__TB_GUEST ? null : { user: { id: "u1", email: "test@example.com" } };
+  const recovery = window.__TB_RECOVERY || null;
   return {
-    auth: { getUser: async () => ({ data: { user: session ? session.user : null } }), getSession: async () => ({ data: { session } }), signOut: async () => ({}), signInWithPassword: async () => ({ data: {}, error: { message: "Invalid login credentials" } }), signUp: async () => ({ data: { session: null }, error: null }) },
+    auth: {
+      getUser: async () => ({ data: { user: session ? session.user : null } }),
+      getSession: async () => ({ data: { session: window.__TB_SESSION_USER ? { user: { id: window.__TB_SESSION_USER } } : session } }),
+      onAuthStateChange: (callback) => {
+        if (recovery) callback("PASSWORD_RECOVERY", recovery);
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      setSession: async () => ({ data: { session: recovery }, error: null }),
+      updateUser: async ({ password }) => {
+        window.__UPDATED_PASSWORD = password;
+        return { data: { user: recovery?.user || null }, error: null };
+      },
+      signOut: async (options = {}) => {
+        window.__SIGNOUT_CALLS = [...(window.__SIGNOUT_CALLS || []), options];
+        if (window.__SIGNOUT_GLOBAL_ERROR && options.scope !== "local") return { error: { message: "Global sign-out failed" } };
+        if (window.__SIGNOUT_LOCAL_ERROR && options.scope === "local") return { error: { message: "Local sign-out failed" } };
+        return { error: null };
+      },
+      signInWithPassword: async () => ({ data: {}, error: { message: "Invalid login credentials" } }),
+      signUp: async () => ({ data: { session: null }, error: null }),
+    },
     from: builder,
     storage: { from: () => ({ getPublicUrl: (p) => ({ data: { publicUrl: "https://example.com/" + p } }), createSignedUrl: async () => ({ data: { signedUrl: "https://example.com/x" }, error: null }), createSignedUrls: async (paths) => ({ data: (paths || []).map((p) => ({ path: p, signedUrl: "https://example.com/" + p })), error: null }), upload: async () => ({ data: {}, error: null }), remove: async () => ({ data: {}, error: null }) }) },
   };

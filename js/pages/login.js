@@ -8,10 +8,11 @@ const app = $("#app");
 function render() {
   app.innerHTML = `<div class="card auth-card">
     <h1>Log in</h1>
-    <div id="msg"></div>
     <form id="form" novalidate>
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <div id="msg"></div>
+      <p class="small" style="text-align:right;margin:-.25rem 0 .75rem"><a href="forgot-password.html">Forgot password?</a></p>
       <button class="btn btn-primary btn-block" type="submit">Log in</button>
     </form>
     <p class="small muted" style="margin-top:1rem">New here? <a href="register.html">Create an account</a></p>

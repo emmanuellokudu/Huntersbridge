@@ -31,7 +31,7 @@ vercel.json, .env.example, package.json
 ## Feature checklist
 | Area | Status |
 |---|---|
-| Register, login, logout, session, role-based nav, protected pages | ✅ implemented |
+| Register, login, logout, password recovery, session, role-based nav, protected pages | ✅ implemented |
 | Profile create/update: headline, bio, location, skills, portfolio + contact links, visibility switch | ✅ |
 | Work details: availability, work preference, experience (years + text), education, languages, expected rate | ✅ (self-reported badge on profile & editor) |
 | Private details (phone, notes) kept in a separate owner-only table | ✅ |
@@ -101,7 +101,7 @@ Run what was actually run:
 - Public projects expose their evidence files to visitors even before review (labelled *Self-reported*).
 - Browse queries up to 60 public profiles ordered by `updated_at desc` for text search; skill search runs client-side over up to 200 public profiles.
 - Supabase JS is loaded from jsDelivr (pinned `2.45.4`); offline use shows an error message rather than working.
-- No password reset, email change, admin UI, notifications, or credential/legal/work-authorisation modules (outside the stated MVP).
+- No email change, admin UI, notifications, or credential/legal/work-authorisation modules (outside the stated MVP).
 
 ## Outstanding tasks
 1. Push the initialised Git repository to GitHub, import into Vercel (`node scripts/build.js`, output `dist`), set `SUPABASE_URL` and `SUPABASE_ANON_KEY`, add the Vercel URL to Supabase Auth → URL Configuration, and run a final live verification against the deployed URL.
