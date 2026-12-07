@@ -70,6 +70,7 @@ export function friendlyError(err) {
   if (/Failed to fetch|NetworkError/i.test(m)) return "Network problem. Check your connection and try again.";
   if (/Invalid login credentials/i.test(m)) return "Email or password is incorrect.";
   if (/Email not confirmed/i.test(m)) return "Please confirm your email first, then log in.";
+  if (/Password should be/i.test(m)) return "Password must meet the minimum security requirements.";
   if (/already registered/i.test(m)) return "An account with this email already exists. Try logging in.";
   if (/rate limit|too many requests/i.test(m)) return "Too many attempts right now. Please wait a moment and try again.";
   return m || "Something went wrong. Please try again.";

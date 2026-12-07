@@ -45,6 +45,19 @@ export async function signIn(email, password) {
   return data;
 }
 
+export async function requestPasswordReset(email) {
+  const redirectTo = new URL(pageHref("reset-password.html"), location.href).href;
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+  return data;
+}
+
+export async function updatePassword(password) {
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+  return data;
+}
+
 export async function signOut() {
   const ok = await confirmAction("You will need to log in again to manage your account.", {
     title: "Log out of Huntersbridge?",
